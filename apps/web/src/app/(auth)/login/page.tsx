@@ -8,6 +8,7 @@ import { useAuth } from "@/lib/auth-context";
 import { AuthLayout } from "@/components/layout/auth-layout";
 import { Button } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/input";
+import styles from "@/components/layout/auth-layout.module.css";
 
 export default function LoginPage() {
   const { login } = useAuth();
@@ -34,10 +35,10 @@ export default function LoginPage() {
 
   return (
     <AuthLayout>
-      <h1 className="font-display text-3xl font-semibold tracking-tight">Welcome back</h1>
-      <p className="mt-2 text-sm text-muted">Sign in to continue your conversations.</p>
+      <h1 className={styles.heading}>Welcome back.</h1>
+      <p className={styles.intro}>Sign in to your A.T.A. workspace.</p>
 
-      <form onSubmit={onSubmit} className="mt-8 space-y-4">
+      <form onSubmit={onSubmit} className={styles.form}>
         <Field label="Email">
           <Input type="email" autoComplete="email" placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} required />
         </Field>
@@ -63,7 +64,7 @@ export default function LoginPage() {
           </div>
         </Field>
         {error && <p className="rounded-xl border border-danger/30 bg-danger/10 px-3 py-2 text-sm text-danger">{error}</p>}
-        <Button size="lg" className="w-full" disabled={loading}>
+        <Button size="lg" className={`w-full ${styles.submit}`} disabled={loading}>
           {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <>Sign in <ArrowRight className="h-4 w-4" /></>}
         </Button>
       </form>
@@ -74,15 +75,15 @@ export default function LoginPage() {
           setEmail("demo@example.com");
           setPassword("password123");
         }}
-        className="mt-4 w-full rounded-xl border border-dashed border-border px-3 py-2.5 text-xs font-medium text-muted transition hover:border-accent/50 hover:text-foreground"
+        className={`${styles.demo} w-full border border-dashed border-border px-3 py-2.5 font-medium text-muted transition hover:border-accent/50 hover:text-foreground`}
       >
         Use demo account
       </button>
 
-      <p className="mt-8 text-center text-sm text-muted">
+      <p className={styles.alternate}>
         New to A.T.A.?{" "}
         <Link href="/register" className="font-semibold text-accent hover:underline">
-          Create an account
+          Create an account.
         </Link>
       </p>
     </AuthLayout>

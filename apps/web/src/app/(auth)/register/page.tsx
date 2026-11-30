@@ -10,6 +10,7 @@ import { AuthLayout } from "@/components/layout/auth-layout";
 import { Button } from "@/components/ui/button";
 import { Field, Input, Select } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
+import styles from "@/components/layout/auth-layout.module.css";
 
 export default function RegisterPage() {
   const { register } = useAuth();
@@ -44,17 +45,17 @@ export default function RegisterPage() {
 
   return (
     <AuthLayout>
-      <h1 className="font-display text-[28px] font-semibold tracking-tight">Create your account</h1>
-      <p className="mt-1 text-sm text-muted">Free, private, and ready in under a minute.</p>
+      <h1 className={styles.heading}>Create your A.T.A. account.</h1>
+      <p className={styles.intro}>Start working with legal AI.</p>
 
-      <form onSubmit={onSubmit} className="mt-5 space-y-3">
+      <form onSubmit={onSubmit} className={styles.form}>
         <Field label="Full name">
           <Input className="h-10" autoComplete="name" placeholder="Priya Sharma" value={fullName} onChange={(e) => setFullName(e.target.value)} required />
         </Field>
         <Field label="Email">
           <Input className="h-10" type="email" autoComplete="email" placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} required />
         </Field>
-        <div className="grid grid-cols-2 gap-3">
+        <div className={styles.passwordRow}>
           <Field label="Password">
             <Input
               className="h-10"
@@ -91,7 +92,7 @@ export default function RegisterPage() {
         <button
           type="button"
           onClick={() => setAccepted((a) => !a)}
-          className="flex w-full items-start gap-2.5 rounded-lg border border-border bg-surface px-3 py-2.5 text-left text-xs leading-relaxed text-muted transition hover:border-accent/40"
+          className={`${styles.consent} flex w-full items-start gap-2.5 border border-border bg-surface px-3 py-2.5 text-left text-muted transition hover:border-accent/40`}
         >
           <span
             className={cn(
@@ -104,15 +105,15 @@ export default function RegisterPage() {
           I accept the privacy notice. A.T.A. gives general legal information, not legal advice.
         </button>
         {error && <p className="rounded-lg border border-danger/30 bg-danger/10 px-3 py-2 text-sm text-danger">{error}</p>}
-        <Button className="w-full" disabled={loading}>
+        <Button className={`w-full ${styles.submit}`} disabled={loading}>
           {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <>Create account <ArrowRight className="h-4 w-4" /></>}
         </Button>
       </form>
 
-      <p className="mt-5 text-center text-sm text-muted">
+      <p className={styles.alternate}>
         Already have an account?{" "}
         <Link href="/login" className="font-semibold text-accent hover:underline">
-          Sign in
+          Sign in.
         </Link>
       </p>
     </AuthLayout>
