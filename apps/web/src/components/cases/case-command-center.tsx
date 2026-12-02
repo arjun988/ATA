@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import {
-  ChevronRight,
   Download,
   FileText,
   FolderOpen,
@@ -11,11 +10,11 @@ import {
   ImageIcon,
   LayoutDashboard,
   Loader2,
-  Mic,
+  MessageSquare,
+  PencilLine,
   Plus,
   Scale,
   Search,
-  Sparkles,
   Trash2,
   Users,
   X,
@@ -26,54 +25,27 @@ import { Button } from "@/components/ui/button";
 import { Input, Select } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { AnalysisEditor } from "@/components/cases/analysis-editor";
+import { TalkExperience } from "@/components/talk/talk-experience";
 import { cn } from "@/lib/utils";
+import styles from "./matter-canvas.module.css";
 
 const ACCEPT =
   ".pdf,image/*,.jpg,.jpeg,.png,.webp,.gif,.bmp,.tif,.tiff,.heic,.heif,.docx,.pptx,.xlsx,.csv,.eml,.txt";
 
-type CaseTab = "overview" | "vault" | "assist" | "analysis" | "sources" | "matter";
+type CaseTab = "overview" | "vault" | "assist" | "draft" | "analysis" | "sources" | "matter";
 
 const TABS: Array<{ id: CaseTab; label: string; icon: typeof LayoutDashboard }> = [
   { id: "overview", label: "Overview", icon: LayoutDashboard },
-  { id: "vault", label: "Vault", icon: FolderOpen },
-  { id: "assist", label: "Assist", icon: Sparkles },
+  { id: "vault", label: "Documents", icon: FolderOpen },
+  { id: "assist", label: "Assist", icon: MessageSquare },
+  { id: "draft", label: "Draft", icon: PencilLine },
   { id: "analysis", label: "Analysis", icon: Gavel },
   { id: "sources", label: "Sources", icon: Scale },
-  { id: "matter", label: "Matter", icon: Users },
+  { id: "matter", label: "Details", icon: Users },
 ];
 
 function isImage(ct: string) {
   return ct.startsWith("image/");
-}
-
-function BarChart({
-  items,
-  label,
-}: {
-  items: Array<{ label: string; value: number; tone?: string }>;
-  label: string;
-}) {
-  const max = Math.max(1, ...items.map((i) => i.value));
-  return (
-    <div>
-      <p className="text-[11px] font-medium uppercase tracking-[0.1em] text-muted">{label}</p>
-      <div className="mt-3 space-y-2">
-        {items.length === 0 && <p className="text-xs text-muted">No data yet</p>}
-        {items.map((item) => (
-          <div key={item.label} className="grid grid-cols-[80px_1fr_28px] items-center gap-2 text-xs">
-            <span className="truncate text-muted">{item.label}</span>
-            <div className="h-1.5 overflow-hidden rounded-full bg-surface-2">
-              <div
-                className={cn("h-full rounded-full transition-all duration-500", item.tone || "bg-accent")}
-                style={{ width: `${(item.value / max) * 100}%` }}
-              />
-            </div>
-            <span className="text-right tabular-nums text-muted">{item.value}</span>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
 }
 
 type LiveKind = "idle" | "research" | "precedents" | "treatment" | "ask" | "draft" | "diligence" | "playbook";
@@ -100,7 +72,15 @@ export function CaseCommandCenter({
   canEdit: boolean;
 }) {
   const fileRef = useRef<HTMLInputElement>(null);
-  const [tab, setTab] = useState<CaseTab>("assist");
+  const assistantRef = useRef<HTMLElement>(null);
+  const assistantToggleRef = useRef<HTMLButtonElement>(null);
+  const assistantCloseRef = useRef<HTMLButtonElement>(null);
+  const assistantTriggerRef = useRef<HTMLElement | null>(null);
+  const [compact, setCompact] = useState(false);
+  const [tab, setTab] = useState<CaseTab>("overview");
+  const [assistantOpen, setAssistantOpen] = useState(false);
+  const [assistantView, setAssistantView] = useState<"conversation" | "tools">("conversation");
+  const [selectedDocumentId, setSelectedDocumentId] = useState<string | null>(null);
   const [docKind, setDocKind] = useState("evidence");
   const [query, setQuery] = useState("");
   const [busy, setBusy] = useState(false);
@@ -142,6 +122,31 @@ export function CaseCommandCenter({
   const [packType, setPackType] = useState("generic_petition");
   const [mapChips, setMapChips] = useState<Record<string, string>>({});
   const [treatmentExtra, setTreatmentExtra] = useState<Record<string, unknown> | null>(null);
+
+  useEffect(() => {
+    const media = window.matchMedia("(max-width: 900px)");
+    const update = () => setCompact(media.matches);
+    update();
+    media.addEventListener("change", update);
+    return () => media.removeEventListener("change", update);
+  }, []);
+
+  useEffect(() => {
+    if (!assistantOpen) return;
+    const frame = requestAnimationFrame(() => assistantCloseRef.current?.focus());
+    return () => cancelAnimationFrame(frame);
+  }, [assistantOpen, assistantView]);
+
+  function openAssistant(view: "conversation" | "tools") {
+    assistantTriggerRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    setAssistantView(view);
+    setAssistantOpen(true);
+  }
+
+  function closeAssistant() {
+    setAssistantOpen(false);
+    (assistantTriggerRef.current || assistantToggleRef.current)?.focus();
+  }
 
   useEffect(() => {
     setStrategy(caseData.strategy || "");
@@ -198,41 +203,16 @@ export function CaseCommandCenter({
     })();
   }, [rollup.provisions, rollup.articles]);
 
-  const docKindBars = useMemo(() => {
-    const map = new Map<string, number>();
-    for (const d of caseData.documents) {
-      const k = d.doc_kind || "other";
-      map.set(k, (map.get(k) || 0) + 1);
-    }
-    return [...map.entries()].map(([label, value]) => ({ label, value, tone: "bg-accent" }));
-  }, [caseData.documents]);
-
-  const confidenceBars = useMemo(() => {
-    const map = { high: 0, medium: 0, low: 0 };
-    for (const p of rollup.provisions || []) {
-      const c = (p.confidence || "medium").toLowerCase() as keyof typeof map;
-      if (c in map) map[c] += 1;
-      else map.medium += 1;
-    }
-    for (const a of rollup.articles || []) {
-      const c = (a.confidence || "medium").toLowerCase() as keyof typeof map;
-      if (c in map) map[c] += 1;
-      else map.medium += 1;
-    }
-    return [
-      { label: "high", value: map.high, tone: "bg-success" },
-      { label: "medium", value: map.medium, tone: "bg-accent" },
-      { label: "low", value: map.low, tone: "bg-danger" },
-    ];
-  }, [rollup]);
-
-  const issueBars = useMemo(() => {
-    const map = new Map<string, number>();
-    for (const i of issues) map.set(i.status || "open", (map.get(i.status || "open") || 0) + 1);
-    return [...map.entries()].map(([label, value]) => ({ label, value }));
-  }, [issues]);
-
   const pendingReviews = reviews.filter((r) => r.status === "pending").length;
+  const selectedDocument = caseData.documents.find((document) => document.id === selectedDocumentId) || null;
+
+  function selectTab(nextTab: CaseTab) {
+    setTab(nextTab);
+    if (nextTab === "assist" || nextTab === "draft") {
+      openAssistant("tools");
+      setMode(nextTab === "draft" ? "draft" : "assist");
+    }
+  }
 
   const filteredProvisions = useMemo(() => {
     const q = sourceQ.trim().toLowerCase();
@@ -256,6 +236,7 @@ export function CaseCommandCenter({
       const result = await fn();
       setLive(result);
       setTab("analysis");
+      if (compact) closeAssistant();
       return result;
     } catch (e) {
       setError(e instanceof Error ? e.message : "Action failed");
@@ -445,43 +426,33 @@ export function CaseCommandCenter({
   }, [liveMarkdown, canEdit, caseData.id, caseData.title, liveKind]);
 
   return (
-    <div className="flex h-full min-h-0 flex-col overflow-hidden bg-background font-sans">
-      {/* Header */}
-      <header className="shrink-0 border-b border-border bg-surface px-5 pt-4 md:px-8">
-        <div className="flex flex-wrap items-center gap-1 text-xs text-muted">
-          <Link href="/cases" className="hover:text-foreground">
-            Cases
-          </Link>
-          <ChevronRight className="h-3 w-3" />
-          <span className="text-foreground">{caseData.title}</span>
-        </div>
-        <div className="mt-2 flex flex-wrap items-start justify-between gap-3 pb-3">
+    <div className={styles.matter}>
+      <header className={styles.header}>
+        <div className={styles.titleRow}>
           <div className="min-w-0">
-            <h1 className="text-2xl font-semibold tracking-[-0.02em] md:text-[28px]">{caseData.title}</h1>
-            <p className="mt-1 text-xs text-muted">
+            <h1 className={styles.title}>{caseData.title}</h1>
+            <p className={styles.context}>
               {caseData.document_count} documents · {issues.length} issues · {exhibits.length} exhibits
               {caseData.jurisdiction ? ` · ${caseData.jurisdiction}` : ""} · {caseData.my_role || "owner"}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <Button variant="outline" size="sm" onClick={onTalk} disabled={talking}>
-              {talking ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Mic className="h-3.5 w-3.5" />}
-              Talk
+            <Button ref={assistantToggleRef} variant="outline" size="sm" onClick={() => assistantOpen && assistantView === "conversation" ? closeAssistant() : openAssistant("conversation")} aria-expanded={assistantOpen && assistantView === "conversation"} aria-controls="matter-assistant">
+              <MessageSquare className="h-3.5 w-3.5" /> Conversation
             </Button>
             <Button variant="outline" size="sm" onClick={onRefresh}>
-              Save as workflow
+              Refresh
             </Button>
             <Button size="sm" onClick={() => void exportAnalysis()} disabled={busy || !(editorMd || liveMarkdown)}>
               <Download className="h-3.5 w-3.5" /> Export
             </Button>
-            <Button variant="ghost" size="icon" onClick={onDeleteCase} className="text-danger">
+            <Button variant="ghost" size="icon" onClick={onDeleteCase} disabled={!canEdit} className="text-danger" aria-label="Delete matter">
               <Trash2 className="h-4 w-4" />
             </Button>
           </div>
         </div>
 
-        {/* Top tabs — Harvey style */}
-        <nav className="-mb-px flex gap-1 overflow-x-auto">
+        <nav className={styles.tabs} aria-label="Matter tools">
           {TABS.map((t) => {
             const Icon = t.icon;
             const active = tab === t.id;
@@ -489,11 +460,12 @@ export function CaseCommandCenter({
               <button
                 key={t.id}
                 type="button"
-                onClick={() => setTab(t.id)}
+                onClick={() => selectTab(t.id)}
+                aria-current={active ? "page" : undefined}
                 className={cn(
                   "inline-flex shrink-0 items-center gap-2 border-b-2 px-3 py-2.5 text-sm font-medium transition",
                   active
-                    ? "border-foreground text-foreground"
+                    ? "border-accent text-accent"
                     : "border-transparent text-muted hover:text-foreground",
                 )}
               >
@@ -505,46 +477,52 @@ export function CaseCommandCenter({
         </nav>
       </header>
 
-      <div className="min-h-0 flex-1 overflow-y-auto">
+      {error && <p role="alert" className={styles.error}>{error}</p>}
+      <div className={styles.body}>
+      <div className={styles.canvas} inert={compact && assistantOpen} aria-hidden={compact && assistantOpen || undefined}>
         {/* OVERVIEW */}
         {tab === "overview" && (
-          <div className="w-full space-y-6 px-5 py-6 md:px-8">
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-              {[
-                { k: "Evidence", v: caseData.documents.length },
-                { k: "Provisions", v: rollup.provisions?.length || 0 },
-                { k: "Articles", v: rollup.articles?.length || 0 },
-                { k: "Reviews", v: pendingReviews },
-              ].map((m) => (
-                <div key={m.k} className="rounded-xl border border-border bg-surface px-4 py-3">
-                  <p className="text-[10px] font-medium uppercase tracking-[0.1em] text-muted">{m.k}</p>
-                  <p className="mt-1 text-2xl font-semibold tabular-nums tracking-tight">{m.v}</p>
-                </div>
-              ))}
-            </div>
-            <div className="grid gap-4 rounded-xl border border-border bg-surface p-5 sm:grid-cols-3">
-              <BarChart label="Document kinds" items={docKindBars} />
-              <BarChart label="Cite confidence" items={confidenceBars} />
-              <BarChart label="Issue status" items={issueBars.length ? issueBars : [{ label: "open", value: 0 }]} />
-            </div>
-            {caseData.summary && (
-              <div className="rounded-xl border border-border bg-surface p-5">
-                <p className="text-[11px] font-medium uppercase tracking-[0.1em] text-muted">Case summary</p>
-                <p className="mt-3 text-sm leading-relaxed">{caseData.summary}</p>
+          <div className={styles.overview}>
+            <article className={styles.paper}>
+              <p className={styles.eyebrow}>Matter overview</p>
+              <h2>{caseData.title}</h2>
+              <dl className={styles.metadata}>
+                <div><dt>Jurisdiction</dt><dd>{caseData.jurisdiction || "Not specified"}</dd></div>
+                <div><dt>Status</dt><dd>{caseData.status}</dd></div>
+                <div><dt>Updated</dt><dd>{new Date(caseData.updated_at).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })}</dd></div>
+                <div><dt>Access</dt><dd>{caseData.my_role || "owner"}</dd></div>
+              </dl>
+              <section className={styles.readingSection}>
+                <h3>Summary</h3>
+                {caseData.summary ? <p>{caseData.summary}</p> : <p className={styles.quiet}>This matter has no summary yet. Add source documents or start a matter conversation to begin your work.</p>}
+              </section>
+              {!!rollup.next_steps?.length && <section className={styles.readingSection}>
+                <h3>Next steps</h3>
+                <ol>{rollup.next_steps.map((step) => <li key={step}>{step}</li>)}</ol>
+              </section>}
+              {!!timeline.length && <section className={styles.readingSection}>
+                <h3>Chronology</h3>
+                <ol className={styles.timeline}>{timeline.map((event) => <li key={event.id}><span>{event.event_date || "Undated"}</span><div><strong>{event.title}</strong>{event.description && <p>{event.description}</p>}</div></li>)}</ol>
+              </section>}
+              <div className={styles.overviewActions}>
+                <Button size="sm" onClick={() => selectTab("vault")}><FolderOpen size={15} /> Open documents</Button>
+                <Button size="sm" variant="outline" onClick={() => selectTab("assist")}>Ask about this matter</Button>
               </div>
-            )}
-            <div className="flex flex-wrap gap-2">
-              <Button size="sm" onClick={() => setTab("assist")}>
-                Open Assist
-              </Button>
-              <Button size="sm" variant="outline" onClick={() => setTab("vault")}>
-                Open Vault
-              </Button>
-            </div>
+            </article>
+            <section className={styles.matterIndex} aria-label="Matter contents">
+              <h2>In this matter</h2>
+              <button type="button" onClick={() => selectTab("vault")}><span>Documents</span><span>{caseData.documents.length}</span></button>
+              <button type="button" onClick={() => selectTab("sources")}><span>Provisions and articles</span><span>{(rollup.provisions?.length || 0) + (rollup.articles?.length || 0)}</span></button>
+              <button type="button" onClick={() => selectTab("matter")}><span>Issues</span><span>{issues.length}</span></button>
+              <button type="button" onClick={() => selectTab("matter")}><span>Exhibits</span><span>{exhibits.length}</span></button>
+              <p className={styles.queueNote}>{pendingReviews} pending reviews in your review queue</p>
+              <h3>Conversations</h3>
+              {chats.length ? <ul>{chats.map((chat) => <li key={chat.id}><Link href={`/talk?c=${chat.id}&case=${caseData.id}`}>{chat.title}</Link></li>)}</ul> : <p className={styles.quiet}>No conversations in this matter yet.</p>}
+            </section>
           </div>
         )}
 
-        {/* VAULT — extraction grid */}
+        {/* Document text and existing extraction tools */}
         {tab === "vault" && (
           <div className="w-full px-5 py-6 md:px-8">
             <div className="mb-4 flex flex-wrap items-center gap-2">
@@ -558,6 +536,7 @@ export function CaseCommandCenter({
                 Add file
               </button>
               <select
+                aria-label="Document type"
                 value={docKind}
                 onChange={(e) => setDocKind(e.target.value)}
                 className="h-9 rounded-lg border border-border bg-surface px-2 text-xs"
@@ -589,6 +568,7 @@ export function CaseCommandCenter({
                   <Input
                     value={newColLabel}
                     onChange={(e) => setNewColLabel(e.target.value)}
+                    aria-label="New extraction column"
                     placeholder="Add column"
                     className="h-9 w-36 text-xs"
                   />
@@ -612,6 +592,25 @@ export function CaseCommandCenter({
               )}
               {!canEdit && <p className="ml-auto text-xs text-muted">{timeline.length} timeline events</p>}
             </div>
+            <div className={styles.documentWorkspace}>
+              <nav className={styles.documentList} aria-label="Matter documents">
+                <h2>Documents <span>{caseData.documents.length}</span></h2>
+                {!caseData.documents.length && <p className={styles.quiet}>No documents uploaded.</p>}
+                {caseData.documents.map((doc) => <div key={doc.id} className={styles.documentRow}>
+                  <button type="button" onClick={() => setSelectedDocumentId(doc.id)} aria-current={selectedDocumentId === doc.id ? "true" : undefined}>
+                    <FileText size={16} aria-hidden="true" /><span>{doc.filename}</span>
+                  </button>
+                  {canEdit && <button type="button" onClick={() => onRemoveDoc(doc)} aria-label={'Remove ' + doc.filename} className={styles.removeDocument}><X size={14} /></button>}
+                </div>)}
+              </nav>
+              <article className={styles.paper} aria-label="Document text">
+                {selectedDocument ? <><p className={styles.eyebrow}>Extracted text preview</p><h2>{selectedDocument.filename}</h2><p className={styles.previewNote}>Text available from this file. Original formatting may differ.</p>
+                  {selectedDocument.extracted_preview ? <div className={styles.documentText}>{selectedDocument.extracted_preview}</div> : <p className={styles.quiet}>No extracted text is available for this document.</p>}
+                </> : <><p className={styles.eyebrow}>Document reader</p><h2>{caseData.documents.length ? 'Select a document' : 'No documents yet'}</h2><p className={styles.quiet}>{caseData.documents.length ? 'Choose a file to read its available text alongside matter assistance.' : canEdit ? 'Add a file to begin reviewing this matter’s source material.' : 'Documents added to this matter will appear here.'}</p></>}
+              </article>
+            </div>
+            <details className={styles.gridTools}>
+              <summary>Extraction grid</summary>
             <div className="overflow-x-auto rounded-xl border border-border bg-surface">
               <table className="w-full min-w-[720px] text-left text-sm">
                 <thead className="border-b border-border bg-surface-2/60 text-[11px] uppercase tracking-[0.08em] text-muted">
@@ -624,6 +623,7 @@ export function CaseCommandCenter({
                           {canEdit && (
                             <button
                               type="button"
+                              aria-label={"Remove column " + c.label}
                               className="text-muted hover:text-danger"
                               onClick={() =>
                                 void (async () => {
@@ -675,6 +675,7 @@ export function CaseCommandCenter({
                           <td key={c.id} className="px-3 py-2">
                             <input
                               disabled={!canEdit}
+                              aria-label={row.filename + " — " + c.label}
                               className="w-full min-w-[120px] rounded border border-transparent bg-transparent px-1 py-1 text-xs outline-none hover:border-border focus:border-border"
                               value={String(row.fields?.[c.id] ?? "")}
                               onChange={(e) => {
@@ -719,8 +720,8 @@ export function CaseCommandCenter({
                           </td>
                         )}
                         <td className="px-4 py-3 text-right">
-                          {doc && (
-                            <button type="button" onClick={() => onRemoveDoc(doc)} className="text-muted hover:text-danger">
+                          {doc && canEdit && (
+                            <button type="button" aria-label={"Remove " + doc.filename} onClick={() => onRemoveDoc(doc)} className="text-muted hover:text-danger">
                               <X className="h-3.5 w-3.5" />
                             </button>
                           )}
@@ -731,106 +732,18 @@ export function CaseCommandCenter({
                 </tbody>
               </table>
             </div>
-          </div>
-        )}
-
-        {/* ASSIST — Harvey Assist/Draft card */}
-        {tab === "assist" && (
-          <div className="w-full px-5 py-6 md:px-8">
-            <div className="rounded-xl border border-border bg-surface p-5 shadow-soft md:p-6">
-              <div className="flex gap-6 border-b border-border">
-                {(
-                  [
-                    ["assist", "Assist"],
-                    ["draft", "Draft"],
-                  ] as const
-                ).map(([k, label]) => (
-                  <button
-                    key={k}
-                    type="button"
-                    onClick={() => setMode(k)}
-                    className={cn(
-                      "pb-2.5 text-sm font-medium",
-                      mode === k ? "border-b-2 border-foreground text-foreground" : "text-muted",
-                    )}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
-              <form onSubmit={(e) => void onCommand(e)} className="mt-5">
-                <p className="text-sm font-semibold">Query</p>
-                <Textarea
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                  rows={5}
-                  className="mt-2"
-                  placeholder="e.g. Map BNSS remedies after FIR refusal and draft next steps for this file."
-                />
-                {mode === "draft" && (
-                  <Select value={templateId} onChange={(e) => setTemplateId(e.target.value)} className="mt-3 h-10 text-sm">
-                    {templates.map((t) => (
-                      <option key={t.id} value={t.id}>
-                        {t.title}
-                      </option>
-                    ))}
-                  </Select>
-                )}
-                <Button type="submit" disabled={busy || !query.trim()} className="mt-4 h-11 w-full rounded-full">
-                  {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-                  {mode === "draft" ? "Draft with A.T.A." : "Ask A.T.A."}
-                </Button>
-                <div className="mt-3 flex flex-wrap gap-2">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    disabled={busy}
-                    onClick={() =>
-                      void runLive("diligence", () =>
-                        api.diligenceAsk(caseData.id, query.trim() || "Summarize risks and missing evidence."),
-                      )
-                    }
-                  >
-                    Diligence
-                  </Button>
-                  {liveMarkdown && (
-                    <Button type="button" variant="ghost" size="sm" onClick={() => setTab("analysis")}>
-                      View analysis →
-                    </Button>
-                  )}
-                </div>
-                {error && <p className="mt-3 text-xs text-danger">{error}</p>}
-              </form>
-            </div>
-
-            {caseData.documents.length > 0 && (
-              <div className="mt-8">
-                <p className="text-sm font-semibold">Sources in vault</p>
-                <ul className="mt-3 space-y-2">
-                  {caseData.documents.slice(0, 6).map((d) => (
-                    <li
-                      key={d.id}
-                      className="flex items-center gap-3 rounded-xl border border-border bg-surface px-3 py-2.5 text-sm"
-                    >
-                      <FileText className="h-4 w-4 shrink-0 text-muted" />
-                      <span className="truncate font-medium">{d.filename}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
+            </details>
           </div>
         )}
 
         {/* ANALYSIS — TipTap workspace */}
-        {tab === "analysis" && (
+        {(tab === "analysis" || tab === "draft" || tab === "assist") && (
           <div className="w-full px-5 py-6 md:px-8">
             <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <Gavel className="h-4 w-4 text-muted" />
                 <p className="text-sm font-semibold">
-                  Analysis{liveKind !== "idle" ? ` · ${liveKind}` : ""}
+                  {tab === "draft" ? "Draft" : "Analysis"}{liveKind !== "idle" ? ` · ${liveKind}` : ""}
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-2">
@@ -838,6 +751,7 @@ export function CaseCommandCenter({
                   Version {wpVersion}
                 </span>
                 <select
+                  aria-label="Court pack type"
                   value={packType}
                   onChange={(e) => setPackType(e.target.value)}
                   className="h-8 rounded-md border border-border bg-surface px-2 text-xs"
@@ -879,12 +793,13 @@ export function CaseCommandCenter({
               <div className="rounded-xl border border-dashed border-border px-6 py-14 text-center">
                 <p className="font-medium">No analysis yet</p>
                 <p className="mt-1 text-sm text-muted">Run Assist or Draft — results open here in the editor.</p>
-                <Button size="sm" className="mt-4" onClick={() => setTab("assist")}>
+                <Button size="sm" className="mt-4" onClick={() => selectTab("assist")}>
                   Go to Assist
                 </Button>
               </div>
             ) : (
               <AnalysisEditor
+                className={styles.editor}
                 contentHtml={editorHtml || undefined}
                 contentMarkdown={editorMd || liveMarkdown}
                 editable={canEdit}
@@ -904,6 +819,7 @@ export function CaseCommandCenter({
             <div className="mb-4 flex h-10 items-center gap-2 rounded-lg border border-border bg-surface px-3 text-sm text-muted">
               <Search className="h-4 w-4" />
               <input
+                aria-label="Search authorities"
                 value={sourceQ}
                 onChange={(e) => setSourceQ(e.target.value)}
                 placeholder="Search authorities"
@@ -1108,7 +1024,7 @@ export function CaseCommandCenter({
                     >
                       <span className="font-medium">{pr.title}</span>
                       {pr.pack_type && (
-                        <span className="mt-0.5 block text-xs text-muted">Pack → {pr.pack_type}</span>
+                        <span className="mt-0.5 block text-xs text-muted">Pack: {pr.pack_type}</span>
                       )}
                     </button>
                   </li>
@@ -1126,7 +1042,7 @@ export function CaseCommandCenter({
                   ))}
                   <li>
                     <Button size="sm" variant="outline" className="mt-1" onClick={() => setTab("analysis")}>
-                      Open Analysis / Pack →
+                      Open analysis / pack
                     </Button>
                   </li>
                 </ol>
@@ -1201,6 +1117,70 @@ export function CaseCommandCenter({
             </div>
           </div>
         )}
+      </div>
+      <div className={styles.assistantFrame} data-open={assistantOpen} inert={!assistantOpen} aria-hidden={!assistantOpen} onKeyDown={(event) => { if (event.key === "Escape") { event.stopPropagation(); closeAssistant(); } }}>
+      <aside ref={assistantRef} id="matter-assistant" className={styles.assistant} aria-label={assistantView === "conversation" ? "Matter conversation" : "Research and drafting tools"}>
+        <div className={styles.assistantHeader}>
+          <div><h2>{assistantView === "conversation" ? "Conversation" : "Research & draft"}</h2><p>{caseData.title}</p></div>
+          <button ref={assistantCloseRef} type="button" onClick={closeAssistant} aria-label="Close assistant"><X size={18} /></button>
+        </div>
+        {assistantView === "conversation" && <div className={styles.conversationToolbar}><span>Linked to this matter</span><button type="button" onClick={onTalk} disabled={talking}>{talking ? "Opening…" : "Open full conversation"}</button></div>}
+        <div className={styles.assistantConversation} hidden={assistantView !== "conversation"}>
+          <TalkExperience key={caseData.id} caseId={caseData.id} embedded onConversationCreated={() => { void api.caseConversations(caseData.id).then(setChats).catch(() => undefined); }} />
+        </div>
+        <div className={styles.assistantTools} hidden={assistantView !== "tools"}>
+          <div className={styles.modeControls}>
+            <button type="button" aria-pressed={mode === "assist"} onClick={() => setMode("assist")}>Research</button>
+            <button type="button" aria-pressed={mode === "draft"} onClick={() => setMode("draft")}>Draft</button>
+          </div>
+              <form onSubmit={(e) => void onCommand(e)} className={styles.toolForm}>
+                <label htmlFor="matter-tool-query" className="text-sm font-semibold">Instructions</label>
+                <Textarea
+                  id="matter-tool-query"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  rows={4}
+                  className="mt-2"
+                  placeholder="e.g. Map BNSS remedies after FIR refusal and draft next steps for this file."
+                />
+                {mode === "draft" && (
+                  <Select aria-label="Draft template" value={templateId} onChange={(e) => setTemplateId(e.target.value)} className="mt-3 h-10 text-sm">
+                    {templates.map((t) => (
+                      <option key={t.id} value={t.id}>
+                        {t.title}
+                      </option>
+                    ))}
+                  </Select>
+                )}
+                <Button type="submit" disabled={busy || !query.trim()} className="mt-4 h-10 w-full">
+                  {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+                  {mode === "draft" ? "Draft with A.T.A." : "Ask A.T.A."}
+                </Button>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={busy}
+                    onClick={() =>
+                      void runLive("diligence", () =>
+                        api.diligenceAsk(caseData.id, query.trim() || "Summarize risks and missing evidence."),
+                      )
+                    }
+                  >
+                    Diligence
+                  </Button>
+                  {liveMarkdown && (
+                    <Button type="button" variant="ghost" size="sm" onClick={() => setTab("analysis")}>
+                      View analysis
+                    </Button>
+                  )}
+                </div>
+                {error && <p className="mt-3 text-xs text-danger">{error}</p>}
+              </form>
+        </div>
+      </aside>
+      </div>
       </div>
     </div>
   );

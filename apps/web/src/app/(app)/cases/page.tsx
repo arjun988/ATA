@@ -3,11 +3,12 @@
 import Link from "next/link";
 import { FormEvent, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Briefcase, ChevronRight, Loader2, Plus } from "lucide-react";
+import { Briefcase, Loader2, MessageSquare, Plus } from "lucide-react";
 import type { Case } from "@ata/shared-types";
 import { api } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/input";
+import styles from "@/components/layout/workspace-index.module.css";
 
 export default function CasesPage() {
   const router = useRouter();
@@ -19,18 +20,11 @@ export default function CasesPage() {
   const [busy, setBusy] = useState(false);
 
   async function load() {
-    try {
-      const list = await api.listCases();
-      setItems(list);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Failed to load cases");
-      setItems([]);
-    }
+    setError(null);
+    try { setItems(await api.listCases()); }
+    catch (e) { setError(e instanceof Error ? e.message : "Failed to load matters"); setItems([]); }
   }
-
-  useEffect(() => {
-    void load();
-  }, []);
+  useEffect(() => { void load(); }, []);
 
   async function onCreate(e: FormEvent) {
     e.preventDefault();
@@ -38,123 +32,48 @@ export default function CasesPage() {
     setBusy(true);
     setError(null);
     try {
-      const created = await api.createCase({
-        title: title.trim(),
-        jurisdiction: jurisdiction.trim() || undefined,
-      });
-      setTitle("");
-      setJurisdiction("");
-      setCreating(false);
+      const created = await api.createCase({ title: title.trim(), jurisdiction: jurisdiction.trim() || undefined });
+      setTitle(""); setJurisdiction(""); setCreating(false);
       router.push(`/cases/${created.id}`);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not create case");
-    } finally {
-      setBusy(false);
-    }
+    } catch (err) { setError(err instanceof Error ? err.message : "Could not create matter"); }
+    finally { setBusy(false); }
   }
 
-  return (
-    <div className="flex h-full min-h-0 flex-col overflow-y-auto bg-background">
-      <header className="shrink-0 border-b border-border bg-surface px-5 py-5 md:px-8">
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <p className="text-xs font-medium uppercase tracking-[0.12em] text-muted">Vault</p>
-            <h1 className="mt-1 font-display text-2xl font-semibold tracking-[-0.02em] md:text-3xl">Cases</h1>
-            <p className="mt-1 max-w-xl text-sm text-muted">
-              Matters with research, drafting, vault analysis, and sources — one workspace each.
-            </p>
-          </div>
-          <Button onClick={() => setCreating((v) => !v)} className="shrink-0 rounded-full">
-            <Plus className="h-4 w-4" /> New case
-          </Button>
+  return <div className={styles.page}>
+    <div className={styles.inner}>
+      <header className={styles.heading}>
+        <div><p className={styles.eyebrow}>Workspace</p><h1>Matters</h1><p>Documents, analysis and work product, organized by matter.</p></div>
+        <div className={styles.actions}>
+          <Button variant="outline" onClick={() => router.push(`/talk?new=${Date.now()}`)}><MessageSquare size={16} /> New conversation</Button>
+          <Button onClick={() => setCreating((v) => !v)} aria-expanded={creating} aria-controls="new-matter-form"><Plus size={16} /> New matter</Button>
         </div>
       </header>
-
-      <div className="w-full flex-1 px-5 py-6 md:px-8">
-        {creating && (
-          <form onSubmit={onCreate} className="mb-6 rounded-xl border border-border bg-surface p-5 shadow-soft">
-            <Field label="Case title">
-              <Input
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-                placeholder="e.g. FIR refused — Pune"
-                autoFocus
-                required
-              />
-            </Field>
-            <div className="mt-3">
-              <Field label="Jurisdiction (optional)">
-                <Input
-                  value={jurisdiction}
-                  onChange={(e) => setJurisdiction(e.target.value)}
-                  placeholder="Maharashtra, Delhi, …"
-                />
-              </Field>
-            </div>
-            <div className="mt-4 flex justify-end gap-2">
-              <Button type="button" variant="outline" size="sm" onClick={() => setCreating(false)}>
-                Cancel
-              </Button>
-              <Button type="submit" size="sm" disabled={busy || !title.trim()}>
-                {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : "Create"}
-              </Button>
-            </div>
-          </form>
-        )}
-
-        {error && <p className="mb-4 text-sm text-danger">{error}</p>}
-
-        <div className="overflow-hidden rounded-xl border border-border bg-surface">
-          <table className="w-full text-left text-sm">
-            <thead className="border-b border-border bg-surface-2/50 text-[11px] uppercase tracking-[0.08em] text-muted">
-              <tr>
-                <th className="px-4 py-3 font-medium">Matter</th>
-                <th className="hidden px-4 py-3 font-medium sm:table-cell">Jurisdiction</th>
-                <th className="px-4 py-3 font-medium">Docs</th>
-                <th className="hidden px-4 py-3 font-medium md:table-cell">Status</th>
-                <th className="px-4 py-3 font-medium" />
-              </tr>
-            </thead>
-            <tbody>
-              {items === null && (
-                <tr>
-                  <td colSpan={5} className="px-4 py-10 text-center text-muted">
-                    <span className="inline-flex items-center gap-2">
-                      <Loader2 className="h-4 w-4 animate-spin" /> Loading cases…
-                    </span>
-                  </td>
-                </tr>
-              )}
-              {items && items.length === 0 && (
-                <tr>
-                  <td colSpan={5} className="px-4 py-14 text-center">
-                    <Briefcase className="mx-auto h-7 w-7 text-muted" />
-                    <p className="mt-3 font-semibold">No cases yet</p>
-                    <p className="mt-1 text-sm text-muted">Create a matter to open the command center.</p>
-                  </td>
-                </tr>
-              )}
-              {items?.map((c) => (
-                <tr key={c.id} className="border-b border-border/70 last:border-0 hover:bg-surface-2/40">
-                  <td className="px-4 py-3">
-                    <Link href={`/cases/${c.id}`} className="font-medium hover:text-accent">
-                      {c.title}
-                    </Link>
-                  </td>
-                  <td className="hidden px-4 py-3 text-muted sm:table-cell">{c.jurisdiction || "—"}</td>
-                  <td className="px-4 py-3 tabular-nums text-muted">{c.document_count}</td>
-                  <td className="hidden px-4 py-3 uppercase tracking-wide text-muted md:table-cell">{c.status}</td>
-                  <td className="px-4 py-3 text-right">
-                    <Link href={`/cases/${c.id}`} className="inline-flex text-muted hover:text-accent">
-                      <ChevronRight className="h-4 w-4" />
-                    </Link>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+      {creating && <form id="new-matter-form" onSubmit={onCreate} className={styles.createForm}>
+        <h2>New matter</h2>
+        <div className={styles.formFields}>
+          <Field label="Matter title"><Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Enter the matter name" autoFocus required disabled={busy} /></Field>
+          <Field label="Jurisdiction (optional)"><Input value={jurisdiction} onChange={(e) => setJurisdiction(e.target.value)} placeholder="State, court or jurisdiction" disabled={busy} /></Field>
         </div>
+        <div className={styles.actions}><Button type="button" variant="outline" onClick={() => setCreating(false)} disabled={busy}>Cancel</Button><Button type="submit" disabled={busy || !title.trim()}>{busy && <Loader2 size={16} className="animate-spin" />}{busy ? "Creating…" : "Create matter"}</Button></div>
+      </form>}
+      {error && <div className={styles.error} role="alert"><p>{error}</p><button type="button" onClick={() => void load()}>Reload matters</button></div>}
+      <div className={styles.listLabel}><h2>All matters</h2>{items && <span>{items.length} {items.length === 1 ? "matter" : "matters"}</span>}</div>
+      <div className={styles.tableWrap}>
+        <table className={styles.table}>
+          <thead><tr><th scope="col">Matter</th><th scope="col" className={styles.jurisdiction}>Jurisdiction</th><th scope="col">Documents</th><th scope="col" className={styles.updated}>Updated</th><th scope="col" className={styles.status}>Status</th></tr></thead>
+          <tbody>
+            {items === null && <tr><td colSpan={5} className={styles.empty}><span role="status"><Loader2 size={18} className="inline animate-spin" /> Loading matters…</span></td></tr>}
+            {items && items.length === 0 && !error && <tr><td colSpan={5} className={styles.empty}><Briefcase size={25} /><h3>No matters yet</h3><p>Create a matter to keep its documents and work together.</p><button type="button" onClick={() => setCreating(true)}>Create your first matter</button></td></tr>}
+            {items?.map((c) => <tr key={c.id}>
+              <td className={styles.matterName}><Link href={`/cases/${c.id}`}>{c.title}</Link><span className={styles.mobileMeta}>{c.jurisdiction || "Jurisdiction not set"}</span></td>
+              <td className={styles.jurisdiction}>{c.jurisdiction || "—"}</td>
+              <td className={styles.count}>{c.document_count}</td>
+              <td className={styles.updated}>{new Date(c.updated_at).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })}</td>
+              <td className={styles.status}>{c.status}</td>
+            </tr>)}
+          </tbody>
+        </table>
       </div>
     </div>
-  );
+  </div>;
 }

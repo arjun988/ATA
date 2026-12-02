@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
 
 export default function AssistantRedirect() {
-  redirect("/talk");
+  redirect("/talk?new=1");
 }

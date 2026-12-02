@@ -102,34 +102,34 @@ export function AnalysisEditor({ contentHtml, contentMarkdown, editable = true, 
     <div className={cn("overflow-hidden rounded-xl border border-border bg-surface", className)}>
       {editable && (
         <div className="flex flex-wrap items-center gap-0.5 border-b border-border px-2 py-1.5">
-          <button type="button" className={btn(editor.isActive("heading", { level: 1 }))} onClick={() => editor.chain().focus().toggleHeading({ level: 1 }).run()}>
+          <button type="button" aria-label="Heading 1" aria-pressed={editor.isActive("heading", { level: 1 })} className={btn(editor.isActive("heading", { level: 1 }))} onClick={() => editor.chain().focus().toggleHeading({ level: 1 }).run()}>
             <Heading1 className="h-3.5 w-3.5" />
           </button>
-          <button type="button" className={btn(editor.isActive("heading", { level: 2 }))} onClick={() => editor.chain().focus().toggleHeading({ level: 2 }).run()}>
+          <button type="button" aria-label="Heading 2" aria-pressed={editor.isActive("heading", { level: 2 })} className={btn(editor.isActive("heading", { level: 2 }))} onClick={() => editor.chain().focus().toggleHeading({ level: 2 }).run()}>
             <Heading2 className="h-3.5 w-3.5" />
           </button>
-          <button type="button" className={btn(editor.isActive("heading", { level: 3 }))} onClick={() => editor.chain().focus().toggleHeading({ level: 3 }).run()}>
+          <button type="button" aria-label="Heading 3" aria-pressed={editor.isActive("heading", { level: 3 })} className={btn(editor.isActive("heading", { level: 3 }))} onClick={() => editor.chain().focus().toggleHeading({ level: 3 }).run()}>
             <Heading3 className="h-3.5 w-3.5" />
           </button>
           <span className="mx-1 h-4 w-px bg-border" />
-          <button type="button" className={btn(editor.isActive("bold"))} onClick={() => editor.chain().focus().toggleBold().run()}>
+          <button type="button" aria-label="Bold" aria-pressed={editor.isActive("bold")} className={btn(editor.isActive("bold"))} onClick={() => editor.chain().focus().toggleBold().run()}>
             <Bold className="h-3.5 w-3.5" />
           </button>
-          <button type="button" className={btn(editor.isActive("italic"))} onClick={() => editor.chain().focus().toggleItalic().run()}>
+          <button type="button" aria-label="Italic" aria-pressed={editor.isActive("italic")} className={btn(editor.isActive("italic"))} onClick={() => editor.chain().focus().toggleItalic().run()}>
             <Italic className="h-3.5 w-3.5" />
           </button>
           <span className="mx-1 h-4 w-px bg-border" />
-          <button type="button" className={btn(editor.isActive("bulletList"))} onClick={() => editor.chain().focus().toggleBulletList().run()}>
+          <button type="button" aria-label="Bullet list" aria-pressed={editor.isActive("bulletList")} className={btn(editor.isActive("bulletList"))} onClick={() => editor.chain().focus().toggleBulletList().run()}>
             <List className="h-3.5 w-3.5" />
           </button>
-          <button type="button" className={btn(editor.isActive("orderedList"))} onClick={() => editor.chain().focus().toggleOrderedList().run()}>
+          <button type="button" aria-label="Numbered list" aria-pressed={editor.isActive("orderedList")} className={btn(editor.isActive("orderedList"))} onClick={() => editor.chain().focus().toggleOrderedList().run()}>
             <ListOrdered className="h-3.5 w-3.5" />
           </button>
           <span className="mx-1 h-4 w-px bg-border" />
-          <button type="button" className={btn(false)} onClick={() => editor.chain().focus().undo().run()}>
+          <button type="button" aria-label="Undo" className={btn(false)} onClick={() => editor.chain().focus().undo().run()}>
             <Undo2 className="h-3.5 w-3.5" />
           </button>
-          <button type="button" className={btn(false)} onClick={() => editor.chain().focus().redo().run()}>
+          <button type="button" aria-label="Redo" className={btn(false)} onClick={() => editor.chain().focus().redo().run()}>
             <Redo2 className="h-3.5 w-3.5" />
           </button>
         </div>

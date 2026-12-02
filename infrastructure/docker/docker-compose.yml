@@ -10,6 +10,8 @@ services:
       - "5432:5432"
     volumes:
       - ata_pgdata:/var/lib/postgresql/data
+    networks:
+      - ata_net
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ata -d ata"]
       interval: 5s
@@ -23,6 +25,8 @@ services:
       - "6379:6379"
     volumes:
       - ata_redis:/data
+    networks:
+      - ata_net
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 5s
@@ -36,7 +40,6 @@ services:
     container_name: ata-api
     env_file:
       - ../../.env
-    # API keys / LITELLM_* come from ../../.env via env_file (do not blank them here)
     environment:
       ENVIRONMENT: development
       DATABASE_URL: postgresql+asyncpg://ata:ata@postgres:5432/ata
@@ -46,7 +49,6 @@ services:
       CORS_ORIGINS: http://localhost:3000,http://127.0.0.1:3000
       UPLOAD_DIR: /app/uploads
       DATA_RESIDENCY_REGION: IN
-      # Dev passphrase → Fernet key derived at runtime (set a real key in production)
       ATA_DATA_ENCRYPTION_KEY: ata-dev-india-encryption-passphrase
       LITELLM_LOCAL_MODEL_COST_MAP: "True"
     ports:
@@ -54,6 +56,8 @@ services:
     volumes:
       - ../../backend:/app
       - ata_uploads:/app/uploads
+    networks:
+      - ata_net
     command: >
       sh -c "alembic upgrade head &&
              python -m app.scripts.seed &&
@@ -77,9 +81,15 @@ services:
       HOSTNAME: 0.0.0.0
     ports:
       - "3000:3000"
+    networks:
+      - ata_net
     depends_on:
       - api
     restart: unless-stopped
+
+networks:
+  ata_net:
+    driver: bridge
 
 volumes:
   ata_pgdata:
