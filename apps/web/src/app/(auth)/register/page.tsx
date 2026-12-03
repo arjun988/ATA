@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { FormEvent, useState } from "react";
-import { useRouter } from "next/navigation";
 import { ArrowRight, Check, Loader2 } from "lucide-react";
 import { SUPPORTED_LANGUAGES } from "@ata/shared-types";
 import { useAuth } from "@/lib/auth-context";
@@ -14,7 +13,8 @@ import styles from "@/components/layout/auth-layout.module.css";
 
 export default function RegisterPage() {
   const { register } = useAuth();
-  const router = useRouter();
+  const [organizationName, setOrganizationName] = useState("");
+  const [sent, setSent] = useState(false);
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -32,8 +32,8 @@ export default function RegisterPage() {
     setLoading(true);
     setError(null);
     try {
-      await register({ email, password, full_name: fullName, preferred_language: language });
-      router.replace("/onboarding");
+      await register({ email, password, full_name: fullName, preferred_language: language, organization_name: organizationName });
+      setSent(true);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Registration failed");
     } finally {
@@ -43,12 +43,15 @@ export default function RegisterPage() {
 
   const strength = password.length >= 12 ? 3 : password.length >= 8 ? 2 : password.length > 0 ? 1 : 0;
 
+  if (sent) return <AuthLayout><h1 className={styles.heading}>Check your email.</h1><p className={styles.intro}>We sent a verification link to {email}. Verify your email to activate your organization and sign in.</p><Link href="/verify-email" className={styles.alternate}>Need a new verification email?</Link><p className={styles.alternate}><Link href="/login">Return to sign in</Link></p></AuthLayout>;
+
   return (
     <AuthLayout>
       <h1 className={styles.heading}>Create your A.T.A. account.</h1>
-      <p className={styles.intro}>Start working with legal AI.</p>
+      <p className={styles.intro}>Create an organization workspace. Invited team members should use their email invitation.</p>
 
       <form onSubmit={onSubmit} className={styles.form}>
+        <Field label="Organization name"><Input autoComplete="organization" minLength={2} maxLength={200} value={organizationName} onChange={(e) => setOrganizationName(e.target.value)} required /></Field>
         <Field label="Full name">
           <Input className="h-10" autoComplete="name" placeholder="Priya Sharma" value={fullName} onChange={(e) => setFullName(e.target.value)} required />
         </Field>
