@@ -1,4 +1,5 @@
 from app.models.user import User, UserRole
+from app.models.organization import Organization, EmailAction
 from app.models.conversation import Conversation, ConversationMode, Message, MessageRole
 from app.models.case import Case, CaseFolder, CaseStatus
 from app.models.legal import LegalDocument, LegalChunk
