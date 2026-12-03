@@ -10,7 +10,7 @@ import { Logo } from "@/components/brand/logo";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
 import styles from "./auth-layout.module.css";
 
-export function AuthLayout({ children }: { children: React.ReactNode }) {
+export function AuthLayout({ children, allowAuthenticated = false }: { children: React.ReactNode; allowAuthenticated?: boolean }) {
   const { user, loading } = useAuth();
   const router = useRouter();
 
@@ -19,10 +19,10 @@ export function AuthLayout({ children }: { children: React.ReactNode }) {
   // Only bounce users who arrive already signed in; after a fresh login/register
   // the page itself decides where to go (e.g. /onboarding).
   useEffect(() => {
-    if (loading || checked.current) return;
+    if (loading || checked.current || allowAuthenticated) return;
     checked.current = true;
     if (user) router.replace("/talk");
-  }, [loading, user, router]);
+  }, [loading, user, router, allowAuthenticated]);
 
   return (
     <div className={styles.page}>
