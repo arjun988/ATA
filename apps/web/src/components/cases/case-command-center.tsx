@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import {
+  BookOpen,
   Download,
   FileText,
   FolderOpen,
@@ -25,6 +26,7 @@ import { Button } from "@/components/ui/button";
 import { Input, Select } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { AnalysisEditor } from "@/components/cases/analysis-editor";
+import { MatterDiary } from "@/components/cases/matter-diary";
 import { TalkExperience } from "@/components/talk/talk-experience";
 import { cn } from "@/lib/utils";
 import styles from "./matter-canvas.module.css";
@@ -32,10 +34,11 @@ import styles from "./matter-canvas.module.css";
 const ACCEPT =
   ".pdf,image/*,.jpg,.jpeg,.png,.webp,.gif,.bmp,.tif,.tiff,.heic,.heif,.docx,.pptx,.xlsx,.csv,.eml,.txt";
 
-type CaseTab = "overview" | "vault" | "assist" | "draft" | "analysis" | "sources" | "matter";
+type CaseTab = "overview" | "diary" | "vault" | "assist" | "draft" | "analysis" | "sources" | "matter";
 
 const TABS: Array<{ id: CaseTab; label: string; icon: typeof LayoutDashboard }> = [
   { id: "overview", label: "Overview", icon: LayoutDashboard },
+  { id: "diary", label: "Diary", icon: BookOpen },
   { id: "vault", label: "Documents", icon: FolderOpen },
   { id: "assist", label: "Assist", icon: MessageSquare },
   { id: "draft", label: "Draft", icon: PencilLine },
@@ -453,7 +456,7 @@ export function CaseCommandCenter({
         </div>
 
         <nav className={styles.tabs} aria-label="Matter tools">
-          {TABS.map((t) => {
+          {TABS.filter((t) => t.id !== "diary" || !caseData.folder_scope).map((t) => {
             const Icon = t.icon;
             const active = tab === t.id;
             return (
@@ -480,6 +483,9 @@ export function CaseCommandCenter({
       {error && <p role="alert" className={styles.error}>{error}</p>}
       <div className={styles.body}>
       <div className={styles.canvas} inert={compact && assistantOpen} aria-hidden={compact && assistantOpen || undefined}>
+        {!caseData.folder_scope && <div hidden={tab !== "diary"}>
+          <MatterDiary key={caseData.id} caseId={caseData.id} matterTitle={caseData.title} canEdit={canEdit} active={tab === "diary"} />
+        </div>}
         {/* OVERVIEW */}
         {tab === "overview" && (
           <div className={styles.overview}>
@@ -505,6 +511,7 @@ export function CaseCommandCenter({
                 <ol className={styles.timeline}>{timeline.map((event) => <li key={event.id}><span>{event.event_date || "Undated"}</span><div><strong>{event.title}</strong>{event.description && <p>{event.description}</p>}</div></li>)}</ol>
               </section>}
               <div className={styles.overviewActions}>
+                {!caseData.folder_scope && <Button size="sm" variant="outline" onClick={() => selectTab("diary")}><BookOpen size={15} /> Open diary</Button>}
                 <Button size="sm" onClick={() => selectTab("vault")}><FolderOpen size={15} /> Open documents</Button>
                 <Button size="sm" variant="outline" onClick={() => selectTab("assist")}>Ask about this matter</Button>
               </div>
