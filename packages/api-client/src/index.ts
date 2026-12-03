@@ -56,8 +56,9 @@ export class AtaApiClient {
     full_name: string;
     preferred_language?: string;
     privacy_notice_accepted?: boolean;
+    organization_name: string;
   }) {
-    return this.request<TokenResponse>("/api/auth/register", {
+    return this.request<{ message: string }>("/api/auth/register", {
       method: "POST",
       body: JSON.stringify(body),
     });
@@ -72,6 +73,42 @@ export class AtaApiClient {
 
   me() {
     return this.request<User>("/api/auth/me");
+  }
+
+  verifyEmail(token: string) {
+    return this.request<{ message: string }>("/api/auth/verify-email", { method: "POST", body: JSON.stringify({ token }) });
+  }
+
+  resendVerification(email: string) {
+    return this.request<{ message: string }>("/api/auth/resend-verification", { method: "POST", body: JSON.stringify({ email }) });
+  }
+
+  organization() {
+    return this.request<{ id: string; name: string; role: User["organization_role"] }>("/api/organization");
+  }
+
+  renameOrganization(name: string) {
+    return this.request("/api/organization", { method: "PATCH", body: JSON.stringify({ name }) });
+  }
+
+  organizationMembers() { return this.request<User[]>("/api/organization/members"); }
+
+  updateMember(id: string, role: User["organization_role"], is_active: boolean) {
+    return this.request<User>(`/api/organization/members/${id}`, { method: "PATCH", body: JSON.stringify({ role, is_active }) });
+  }
+
+  inviteMember(email: string, role: User["organization_role"]) {
+    return this.request<{ message: string }>("/api/organization/invitations", { method: "POST", body: JSON.stringify({ email, role }) });
+  }
+
+  organizationInvitations() {
+    return this.request<Array<{ id: string; email: string; role: User["organization_role"]; expires_at: string }>>("/api/organization/invitations");
+  }
+
+  revokeInvitation(id: string) { return this.request<void>(`/api/organization/invitations/${id}`, { method: "DELETE" }); }
+
+  acceptInvitation(body: { token: string; full_name: string; password: string; privacy_notice_accepted: boolean }) {
+    return this.request<{ message: string }>("/api/organization/accept-invitation", { method: "POST", body: JSON.stringify(body) });
   }
 
   updateMe(body: Partial<User> & {

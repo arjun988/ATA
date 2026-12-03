@@ -28,6 +28,10 @@ export interface User {
   email: string;
   full_name: string;
   role: UserRole;
+  organization_id: string;
+  organization_role: "super_admin" | "admin" | "member";
+  email_verified_at: string | null;
+  is_active: boolean;
   preferred_language: LanguageCode | string;
   onboarding_completed: boolean;
   voice_consent: boolean;
