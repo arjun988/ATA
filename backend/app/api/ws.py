@@ -26,7 +26,11 @@ async def conversation_ws(websocket: WebSocket, conversation_id: UUID) -> None:
         await websocket.close(code=4401)
         return
 
-    user_id = UUID(payload["sub"])
+    try:
+        user_id = UUID(payload["sub"])
+    except (KeyError, ValueError, TypeError):
+        await websocket.close(code=4401)
+        return
     try:
         while True:
             raw = await websocket.receive_text()
@@ -40,7 +44,7 @@ async def conversation_ws(websocket: WebSocket, conversation_id: UUID) -> None:
                 user = (
                     await db.execute(select(User).where(User.id == user_id, User.deleted_at.is_(None)))
                 ).scalar_one_or_none()
-                if not user:
+                if not user or not user.is_active or not user.email_verified_at or not safe_decode(token or ""):
                     await websocket.send_json({"event": "error", "detail": "User not found"})
                     break
 
