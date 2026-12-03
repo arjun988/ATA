@@ -58,6 +58,49 @@ export interface Conversation {
 
 export type CaseStatus = "open" | "archived";
 
+export interface DiaryContent {
+  entry_date: string;
+  title: string;
+  body: string;
+}
+
+export interface DiarySummary {
+  id: string;
+  case_id: string;
+  entry_date: string;
+  title: string;
+  excerpt: string;
+  author_id: string | null;
+  author_name: string | null;
+  version: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface DiaryEntry extends DiarySummary { body: string; }
+export interface DiaryPage { items: DiarySummary[]; total: number; can_write: boolean; }
+export interface DiaryDraftContent extends DiaryContent { entry_id: string; entry_version: number | null; }
+export interface DiaryDraft { draft: DiaryDraftContent | null; version: number; updated_at: string | null; }
+
+export interface DebriefSourceItem { text: string; source_quote: string; }
+export interface DebriefFollowUp extends DebriefSourceItem { owner_hint: string | null; deadline_hint: string | null; }
+export interface DebriefSuggestions {
+  summary: DebriefSourceItem;
+  facts: DebriefSourceItem[];
+  issues: DebriefSourceItem[];
+  decisions: DebriefSourceItem[];
+  follow_ups: DebriefFollowUp[];
+  open_questions: string[];
+}
+export interface DebriefPreview {
+  preview_id: string;
+  entry_id: string;
+  entry_version: number;
+  generated_at: string;
+  prompt_version: string;
+  suggestions: DebriefSuggestions;
+}
+
 export interface CaseProvision {
   ref: string;
   why?: string;

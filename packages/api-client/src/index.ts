@@ -1,4 +1,10 @@
 import type {
+  DebriefPreview,
+  DiaryContent,
+  DiaryDraft,
+  DiaryDraftContent,
+  DiaryEntry,
+  DiaryPage,
   Case,
   CaseDetail,
   CaseDocument,
@@ -145,6 +151,40 @@ export class AtaApiClient {
 
   getCase(id: string) {
     return this.request<CaseDetail>(`/api/cases/${id}`);
+  }
+
+  listDiary(caseId: string, offset = 0) {
+    return this.request<DiaryPage>(`/api/cases/${caseId}/diary?offset=${offset}&limit=30`);
+  }
+
+  getDiaryDraft(caseId: string) {
+    return this.request<DiaryDraft>(`/api/cases/${caseId}/diary-draft`);
+  }
+
+  saveDiaryDraft(caseId: string, draft: DiaryDraftContent, version: number) {
+    return this.request<DiaryDraft>(`/api/cases/${caseId}/diary-draft`, { method: "PUT", body: JSON.stringify({ draft, version }) });
+  }
+
+  clearDiaryDraft(caseId: string, version: number) {
+    return this.request<DiaryDraft>(`/api/cases/${caseId}/diary-draft?version=${version}`, { method: "DELETE" });
+  }
+
+  previewDiaryDebrief(caseId: string, entryId: string, version: number, signal?: AbortSignal) {
+    return this.request<DebriefPreview>(`/api/cases/${caseId}/diary/${entryId}/debrief`, {
+      method: "POST", body: JSON.stringify({ version }), signal,
+    });
+  }
+
+  getDiaryEntry(caseId: string, entryId: string) {
+    return this.request<DiaryEntry>(`/api/cases/${caseId}/diary/${entryId}`);
+  }
+
+  createDiaryEntry(caseId: string, body: DiaryContent & { entry_id: string }) {
+    return this.request<DiaryEntry>(`/api/cases/${caseId}/diary`, { method: "POST", body: JSON.stringify(body) });
+  }
+
+  updateDiaryEntry(caseId: string, entryId: string, body: DiaryContent & { version: number }) {
+    return this.request<DiaryEntry>(`/api/cases/${caseId}/diary/${entryId}`, { method: "PATCH", body: JSON.stringify(body) });
   }
 
   updateCase(id: string, body: Partial<{ title: string; jurisdiction: string; summary: string; status: string }>) {
