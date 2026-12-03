@@ -5,25 +5,7 @@ import type { VoiceState } from "@ata/shared-types";
 import { api } from "@/lib/api";
 import { nextSttLocale, toSpeechLocale } from "@/lib/language";
 
-type RecognitionLike = {
-  lang: string;
-  continuous: boolean;
-  interimResults: boolean;
-  onresult: ((event: { results: ArrayLike<{ 0: { transcript: string } }> }) => void) | null;
-  onerror: ((event: { error: string }) => void) | null;
-  onend: (() => void) | null;
-  start: () => void;
-  stop: () => void;
-};
-
-function getSpeechRecognition(): (new () => RecognitionLike) | null {
-  if (typeof window === "undefined") return null;
-  const w = window as unknown as {
-    SpeechRecognition?: new () => RecognitionLike;
-    webkitSpeechRecognition?: new () => RecognitionLike;
-  };
-  return w.SpeechRecognition || w.webkitSpeechRecognition || null;
-}
+import { getSpeechRecognition, type RecognitionLike } from "@/lib/speech-recognition";
 
 export function useVoiceSession({
   conversationId,
