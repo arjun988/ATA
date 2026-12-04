@@ -5,7 +5,7 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from app.api import diary_debriefs, diary_drafts, diary, organizations, auth, cases, conversations, intelligence, learning, legal, matter, meta, research, speech, voice, workspace, ws
+from app.api import court_tracking, client_updates, time_history, time_entries, tasks, diary_debriefs, diary_drafts, diary, organizations, auth, cases, conversations, intelligence, learning, legal, matter, meta, research, speech, voice, workspace, ws
 from app.core.config import get_settings
 from app.core.logging import configure_logging, get_logger
 from app.core.redis import close_redis
@@ -50,6 +50,11 @@ app.include_router(cases.router, prefix="/api")
 app.include_router(diary.router, prefix="/api")
 app.include_router(diary_drafts.router, prefix="/api")
 app.include_router(diary_debriefs.router, prefix="/api")
+app.include_router(tasks.router, prefix="/api")
+app.include_router(time_entries.router, prefix="/api")
+app.include_router(time_history.router, prefix="/api")
+app.include_router(client_updates.router, prefix="/api")
+app.include_router(court_tracking.router, prefix="/api")
 app.include_router(matter.router, prefix="/api")
 app.include_router(intelligence.router, prefix="/api")
 app.include_router(workspace.router, prefix="/api")
