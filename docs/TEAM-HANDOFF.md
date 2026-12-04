@@ -24,13 +24,13 @@ The user explicitly selected manual court tracking because no authorized court-d
 ### Workspace and installation
 
 - Workspace: `C:\Users\Aashwin\Desktop\ATA`.
-- Stay on `backend-global`. Phase 3 Part 2 through Phase 7 changes include intentional uncommitted and new files. Preserve them; do not reset or clean the workspace. No commit or push has been requested or performed for these checkpoints.
+- Stay on `backend-global`. The worktree was clean when the regression task began; the current pending changes are regression tests and documentation. Preserve pending work and inspect Git status at each resume. No commit or push was performed during this regression task.
 - Latest applied database migration: **`015_court_tracking.py`**, after `014_client_updates.py`.
 - Latest pre-migration backup: `.local/backups/ata-before-court-015-20261204.dump`. Backups are ignored local files, not a team backup distribution mechanism.
 - Production web build passed, including its bundled type/lint checks, and was activated locally. API startup completed successfully.
 - Local app: `http://localhost:3000`; API: `http://localhost:8000`; Mailpit: `http://localhost:8025`.
 - Compose project: `ata`, using root `docker-compose.yml`. PostgreSQL host port is `55490`; Redis host port is `56379`. Internal service ports remain unchanged. Preserve existing volumes and unrelated containers; never use `down -v`.
-- **No automated tests, browser tests, authenticated API exercises, or live AI calls were run for Phase 7.** Functional acceptance remains with the user. Do not start tests unless the user changes that preference.
+- **The user subsequently authorized regression testing.** Final result: **69 backend tests passed**, frontend TypeScript checking passed, and the Docker web build succeeded with cached layers. Local Mailpit verification and authenticated browser smoke checks passed on a disposable database. See [REGRESSION-REPORT.md](REGRESSION-REPORT.md) for exact coverage, limitations, and the initial run's possible provider-request incident. These checks do not establish exhaustive coverage or production readiness.
 
 For an existing local installation with Docker running:
 
@@ -64,7 +64,7 @@ Main Phase 7 files:
 
 ### Open work and constraints
 
-1. User acceptance remains outstanding. The detailed handoff includes scenarios for isolation, stale writes, retries, withdrawals, and manual-source labeling.
+1. Regression checks are complete for the scope in [REGRESSION-REPORT.md](REGRESSION-REPORT.md). User acceptance and its listed coverage gaps remain outstanding. The proposed next feature is Firm Vault, starting with retrieval reliability; see the bounded checkpoints in [NEXT-PHASES.md](NEXT-PHASES.md).
 2. Automatic court synchronization needs authorized provider access and a documented API contract. Do not bypass CAPTCHA or access controls, or present portal links/manual entries as a live feed.
 3. Client-email approval does not send messages. Task notifications, Outlook/Gmail delivery, WhatsApp, billing exports, and calendar integrations are separate work.
 4. The existing embedding path has a missing Google SDK dependency and falls back to pseudo-embeddings. Treat remediation and any necessary reindexing as separate maintenance; do not silently mix embedding spaces.
@@ -130,6 +130,6 @@ The wider roadmap proposes **Firm Vault** for permission-aware firm knowledge, *
 
 ### Delivery status
 
-Implemented locally on `backend-global`. Functional acceptance is left to the user; automated/browser tests and live AI calls were not run for the current checkpoint. Provider output requires human review. Production hosting, provider contracts, security review, and operational validation still need their own acceptance.
+Implemented locally on `backend-global`. The subsequent regression checkpoint passed 69 backend tests, frontend type checking, a cached Docker build, local Mailpit verification, and selected authenticated browser workflows. Full user acceptance, live provider quality, production hosting, provider contracts, security review, and operational validation remain separate. Provider output requires human review. The regression report records limits and the initial baseline run that may have attempted provider requests.
 
 Update this file, the detailed handoff, and the PDF summary when delivered behavior changes. Markdown pagination depends on the viewer; the linked PDF is the fixed two-page version.
