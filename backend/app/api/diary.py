@@ -13,6 +13,7 @@ from app.models.user import User
 from app.services.audit import write_audit
 from app.services.case_access import grant_from_case, require_case_access
 from app.services.crypto_at_rest import decrypt_text, encrypt_bytes
+from app.services.diary_reviews import stale_reviews
 
 router = APIRouter(prefix="/cases/{case_id}/diary", tags=["matter diary"])
 
@@ -131,6 +132,7 @@ async def update_entry(case_id: UUID, entry_id: UUID, body: DiaryUpdate, user: C
     entry.body = encrypted(body.body)
     entry.updated_by_id = user.id
     entry.version += 1
+    await stale_reviews(db, entry.id)
     await db.flush()
     await db.refresh(entry)
     await audit(db, user, "diary.updated", entry)
