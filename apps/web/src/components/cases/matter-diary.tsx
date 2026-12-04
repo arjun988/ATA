@@ -52,6 +52,7 @@ function MatterDiaryEditor({ caseId, matterTitle, canEdit, active }: MatterDiary
   const [notice, setNotice] = useState("");
   const [conflict, setConflict] = useState(false);
   const [pendingReview, setPendingReview] = useState(false);
+  const [reviewBusy, setReviewBusy] = useState(false);
   const loaded = useRef(false);
   const saveLock = useRef(false);
   const titleInput = useRef<HTMLInputElement>(null);
@@ -69,7 +70,7 @@ function MatterDiaryEditor({ caseId, matterTitle, canEdit, active }: MatterDiary
       return { ...current, body: combined.slice(0, 30000) };
     }),
   });
-  const working = busy || dictation.listening || dictation.stopping;
+  const working = busy || reviewBusy || dictation.listening || dictation.stopping;
   const draftLabel = draft.status === "saved" ? "Private draft saved" : draft.status === "saving" || draft.status === "waiting" ? "Saving private draft…" : draft.status === "error" ? "Draft not synced" : "Private draft";
 
   useEffect(() => {
@@ -103,7 +104,7 @@ function MatterDiaryEditor({ caseId, matterTitle, canEdit, active }: MatterDiary
   useEffect(() => { if (editing && active) titleInput.current?.focus(); }, [editing, active]);
 
   async function mayDiscard() {
-    if (!editing) return !pendingReview || await confirm({ title: "Leave this AI review?", description: "This preview is not saved. Leaving it discards the suggestions and review edits; the diary entry stays unchanged.", confirmLabel: "Leave review", destructive: true });
+    if (!editing) return !pendingReview || await confirm({ title: "Leave unsynced review edits?", description: "Your latest edits have not synced. The last saved review will remain recoverable, but these unsynced edits may be lost.", confirmLabel: "Leave review", destructive: true });
     if (dirty && !(await confirm({ title: "Discard this draft?", description: "This removes your private draft. The published diary entry will stay unchanged.", confirmLabel: "Discard draft", destructive: true }))) return false;
     return draft.clear();
   }
@@ -190,22 +191,13 @@ function MatterDiaryEditor({ caseId, matterTitle, canEdit, active }: MatterDiary
     await draft.clear();
   }
 
-  async function applyReviewedDebrief(source: DiaryEntry, reviewedText: string) {
-    if (working || !canWrite || !draft.ready || draft.recovery || mode !== "read" || selected?.id !== source.id) {
-      throw new Error("Finish or recover your current draft before using these suggestions.");
-    }
-    setBusy(true);
-    try {
-      const latest = await api.getDiaryEntry(caseId, source.id);
-      if (latest.version !== source.version) {
-        throw new Error("This entry changed after generation. Reopen the saved entry and generate a fresh preview.");
-      }
-      const body = `${latest.body}\n\n${reviewedText}`;
-      if (body.length > 30000) throw new Error("Shorten the reviewed selection to fit the 30,000-character entry limit.");
-      setSelected(latest); setForm({ title: latest.title, entry_date: latest.entry_date, body });
-      setMode("edit"); setError(""); setConflict(false);
-      setNotice("Reviewed suggestions added below your original note. Wait for the private draft to sync, then choose Save entry to publish.");
-    } finally { setBusy(false); }
+  function reviewPublished(entry: DiaryEntry, publishedVersion: number) {
+    setSelected(entry); setForm({ title: entry.title, entry_date: entry.entry_date, body: entry.body });
+    setMode("read"); setError(""); setConflict(false);
+    setNotice(entry.version === publishedVersion
+      ? `Review approved and published as diary version ${publishedVersion}. The original note is preserved.`
+      : `This review was already published as version ${publishedVersion}. You are viewing the newer diary version ${entry.version}.`);
+    void load(0);
   }
 
   return <section className={styles.diary} aria-label="Matter diary">
@@ -264,8 +256,8 @@ function MatterDiaryEditor({ caseId, matterTitle, canEdit, active }: MatterDiary
           <div className={styles.editorHeading}><time dateTime={selected.entry_date}>{dateLabel(selected.entry_date)}</time>{canWrite && <Button size="sm" variant="outline" disabled={working || !draft.ready || !!draft.recovery} onClick={async () => { if (!(await mayDiscard())) return; setMode("edit"); setForm({ title: selected.title, body: selected.body, entry_date: selected.entry_date }); setNotice(""); }}><PencilLine size={14} />Edit entry</Button>}</div>
           <h3 className={styles.entryTitle}>{selected.title}</h3><p className={styles.byline}>{selected.author_name || "Former team member"} · Recorded {new Date(selected.created_at).toLocaleString()}{selected.version > 1 && ` · Edited ${new Date(selected.updated_at).toLocaleString()}`}</p>
           <div className={styles.entryBody}>{selected.body}</div>
-          {canWrite && <DiaryDebriefReview key={`${selected.id}:${selected.version}`} caseId={caseId} entry={selected}
-            disabled={working || !draft.ready || !!draft.recovery} onApply={applyReviewedDebrief} onPendingChange={setPendingReview} />}
+          <DiaryDebriefReview key={`${selected.id}:${selected.version}`} caseId={caseId} entry={selected} canWrite={canWrite}
+            disabled={working || !draft.ready || !!draft.recovery} onPublished={reviewPublished} onPendingChange={setPendingReview} onBusyChange={setReviewBusy} />
         </article> : <div className={styles.empty}><BookOpen size={30} strokeWidth={1.4} /><h3>{items.length ? "Open a diary entry" : "Keep the matter’s story together."}</h3><p>{items.length ? "Select an entry to read its full debrief." : "Add a dated note after a meeting or hearing. Your team can return to it as the matter progresses."}</p>{canWrite && <Button variant="outline" disabled={working || !draft.ready || !!draft.recovery} onClick={() => void startNew()}><Plus size={15} />Write an entry</Button>}</div>}
       </div>
     </div>
