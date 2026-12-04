@@ -1,8 +1,7 @@
 import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
-import { Link, router } from "expo-router";
+import { Link } from "expo-router";
 import { createApiClient } from "@ata/api-client";
-import { setTokens } from "@/lib/api";
 import { useTheme } from "@/lib/theme";
 import { AuthScaffold } from "@/components/AuthScaffold";
 import { ErrorText, Field, PrimaryButton } from "@/components/ui";
@@ -11,6 +10,9 @@ const API_URL = process.env.EXPO_PUBLIC_API_URL || "http://10.244.44.212:8000";
 
 export default function RegisterScreen() {
   const { c } = useTheme();
+  const [organizationName, setOrganizationName] = useState("");
+  const [sent, setSent] = useState(false);
+  const [message, setMessage] = useState("");
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -31,14 +33,15 @@ export default function RegisterScreen() {
     setError(null);
     try {
       const client = createApiClient({ baseUrl: API_URL });
-      const tokens = await client.register({
+      const result = await client.register({
         email: email.trim(),
         password,
         full_name: fullName,
+        organization_name: organizationName.trim(),
         privacy_notice_accepted: true,
       });
-      await setTokens(tokens.access_token, tokens.refresh_token);
-      router.replace("/(tabs)/talk");
+      setMessage(result.message);
+      setSent(true);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Registration failed");
     } finally {
@@ -46,8 +49,23 @@ export default function RegisterScreen() {
     }
   }
 
+  async function resend() {
+    setLoading(true); setError(null);
+    try { setMessage((await createApiClient({ baseUrl: API_URL }).resendVerification(email.trim())).message); }
+    catch (e) { setError(e instanceof Error ? e.message : "Unable to resend verification email"); }
+    finally { setLoading(false); }
+  }
+
+  if (sent) return <AuthScaffold title="Check your email" subtitle={`Open the verification link sent to ${email.trim()}, then return to sign in.`}>
+    <Text style={{ color: c.foreground, marginBottom: 20 }}>{message}</Text>
+    <ErrorText text={error} />
+    <PrimaryButton title="Resend verification email" onPress={() => void resend()} loading={loading} />
+    <Link href="/login" style={{ color: c.accent, marginTop: 24 }}>Continue to sign in</Link>
+  </AuthScaffold>;
+
   return (
-    <AuthScaffold title="Create your account" subtitle="Free, private, and ready in under a minute.">
+    <AuthScaffold title="Create your account" subtitle="Create an organization. Invited team members should use their email invitation.">
+      <Field label="Organization name" value={organizationName} onChangeText={setOrganizationName} />
       <Field label="Full name" placeholder="Priya Sharma" value={fullName} onChangeText={setFullName} autoComplete="name" />
       <Field label="Email" placeholder="you@example.com" autoCapitalize="none" keyboardType="email-address" value={email} onChangeText={setEmail} />
       <Field label="Password" placeholder="At least 8 characters" secureTextEntry value={password} onChangeText={setPassword} />
@@ -75,7 +93,7 @@ export default function RegisterScreen() {
         </Text>
       </Pressable>
       <ErrorText text={error} />
-      <PrimaryButton title="Create account" onPress={() => void onRegister()} loading={loading} disabled={!fullName || !email || !password} />
+      <PrimaryButton title="Create account" onPress={() => void onRegister()} loading={loading} disabled={!fullName || !email || !password || organizationName.trim().length < 2} />
       <View style={{ flexDirection: "row", justifyContent: "center", marginTop: 26 }}>
         <Text style={{ color: c.muted }}>Already have an account? </Text>
         <Link href="/login" style={{ color: c.accent, fontWeight: "700" }}>

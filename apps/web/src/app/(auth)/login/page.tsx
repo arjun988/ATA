@@ -69,6 +69,8 @@ export default function LoginPage() {
         </Button>
       </form>
 
+      <p className={styles.alternate}><Link href="/verify-email">Verify your email or resend the link</Link></p>
+
       <button
         type="button"
         onClick={() => {

@@ -1,4 +1,10 @@
 from app.models.user import User, UserRole
+from app.models.task import MatterTask
+from app.models.time_entry import MatterTimeEntry
+from app.models.client_update import MatterClientUpdate
+from app.models.court_tracking import CourtTracking, CourtObservation
+from app.models.diary import MatterDiaryDraft, MatterDiaryEntry, MatterDiaryReview
+from app.models.organization import Organization, EmailAction
 from app.models.conversation import Conversation, ConversationMode, Message, MessageRole
 from app.models.case import Case, CaseFolder, CaseStatus
 from app.models.legal import LegalDocument, LegalChunk
@@ -18,6 +24,14 @@ from app.models.matter import (
 )
 
 __all__ = [
+    "MatterTask",
+    "MatterTimeEntry",
+    "MatterClientUpdate",
+    "CourtTracking",
+    "CourtObservation",
+    "MatterDiaryEntry",
+    "MatterDiaryDraft",
+    "MatterDiaryReview",
     "User",
     "UserRole",
     "Conversation",

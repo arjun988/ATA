@@ -9,6 +9,8 @@ from fastapi import HTTPException
 from sqlalchemy import select
 from sqlalchemy.orm import selectinload
 
+from app.models.user import User
+from sqlalchemy.orm import aliased
 from app.models.case import Case, CaseFolder
 from app.models.matter import CaseShare
 from app.models.research import UploadedDocument
@@ -37,6 +39,10 @@ async def get_access_grant(db, user_id: UUID, case_id: UUID) -> AccessGrant | No
         await db.execute(select(Case).where(Case.id == case_id, Case.deleted_at.is_(None)))
     ).scalar_one_or_none()
     if not case:
+        return None
+    viewer = await db.get(User, user_id)
+    owner = await db.get(User, case.user_id)
+    if not viewer or not owner or viewer.organization_id != owner.organization_id:
         return None
     if case.user_id == user_id:
         return AccessGrant(role="owner", folder_id=None)
@@ -130,11 +136,14 @@ async def accessible_case_ids(db, user_id: UUID) -> list[UUID]:
     owned = (
         await db.execute(select(Case.id).where(Case.user_id == user_id, Case.deleted_at.is_(None)))
     ).scalars().all()
+    owner = aliased(User)
+    viewer = await db.get(User, user_id)
     shared_rows = (
         await db.execute(
             select(CaseShare.case_id)
             .join(Case, Case.id == CaseShare.case_id)
-            .where(CaseShare.grantee_user_id == user_id, Case.deleted_at.is_(None))
+            .join(owner, owner.id == Case.user_id)
+            .where(CaseShare.grantee_user_id == user_id, Case.deleted_at.is_(None), owner.organization_id == viewer.organization_id)
         )
     ).scalars().all()
     return list({*owned, *shared_rows})

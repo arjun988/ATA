@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
-import { Clock, Loader2, LogOut, MessageSquare, Search, Settings, X } from "lucide-react";
+import { Building2, Clock, Loader2, LogOut, MessageSquare, Search, Settings, X } from "lucide-react";
 import type { Conversation } from "@ata/shared-types";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
@@ -68,6 +68,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <Link href="/cases" className={styles.brand} aria-label="A.T.A. matters"><LogoMark className="!h-7 !w-7 !rounded-sm" /><span>A.T.A.</span></Link>
       <Suspense fallback={<nav className={styles.navigation} aria-label="Main navigation"><Link href="/cases">Matters</Link><button type="button" onClick={() => setDrawer("recent")}>Conversations</button></nav>}><Navigation onConversations={() => setDrawer("recent")} conversationsOpen={drawer === "recent"} /></Suspense>
       <div className={styles.utilities}>
+        <Link href="/organization" className={styles.settingsLink} aria-label="Organization" aria-current={pathname === "/organization" ? "page" : undefined}><Building2 size={17} /><span>Organization</span></Link>
         <Link href="/history#conversation-search" className={styles.iconButton} aria-label="Search conversations" title="Search conversations"><Search size={17} /></Link>
         <button type="button" className={styles.iconButton} onClick={() => setDrawer("recent")} aria-label="Recent conversations" aria-haspopup="dialog" title="Recent conversations"><Clock size={17} /></button>
         <Link href="/settings" className={styles.settingsLink} aria-label="Settings" aria-current={pathname === "/settings" ? "page" : undefined}><Settings size={17} /><span>Settings</span></Link>

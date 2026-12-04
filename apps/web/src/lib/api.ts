@@ -27,7 +27,7 @@ export const api = createApiClient({
   getAccessToken: () => getTokens().access,
   onUnauthorized: () => {
     clearTokens();
-    if (typeof window !== "undefined" && !window.location.pathname.startsWith("/login")) {
+    if (typeof window !== "undefined" && !["/login", "/register", "/verify-email"].includes(window.location.pathname)) {
       window.location.href = "/login";
     }
   },

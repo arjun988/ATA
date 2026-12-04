@@ -7,7 +7,7 @@ services:
       POSTGRES_PASSWORD: ata
       POSTGRES_DB: ata
     ports:
-      - "5432:5432"
+      - "127.0.0.1:${ATA_POSTGRES_PORT:-5432}:5432"
     volumes:
       - ata_pgdata:/var/lib/postgresql/data
     networks:
@@ -22,7 +22,7 @@ services:
     image: redis:7-alpine
     container_name: ata-redis
     ports:
-      - "6379:6379"
+      - "127.0.0.1:${ATA_REDIS_PORT:-6379}:6379"
     volumes:
       - ata_redis:/data
     networks:
@@ -33,6 +33,16 @@ services:
       timeout: 3s
       retries: 10
 
+  mailpit:
+    image: axllent/mailpit:v1.27
+    container_name: ata-mailpit
+    ports:
+      - "127.0.0.1:8025:8025"
+      - "127.0.0.1:1025:1025"
+    networks:
+      - ata_net
+    restart: unless-stopped
+
   api:
     build:
       context: ../../backend
@@ -41,6 +51,9 @@ services:
     env_file:
       - ../../.env
     environment:
+      SMTP_HOST: mailpit
+      SMTP_PORT: "1025"
+      APP_URL: http://localhost:3000
       ENVIRONMENT: development
       DATABASE_URL: postgresql+asyncpg://ata:ata@postgres:5432/ata
       DATABASE_URL_SYNC: postgresql+psycopg://ata:ata@postgres:5432/ata
@@ -63,6 +76,8 @@ services:
              python -m app.scripts.seed &&
              uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload"
     depends_on:
+      mailpit:
+        condition: service_started
       postgres:
         condition: service_healthy
       redis:

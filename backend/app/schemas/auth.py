@@ -1,5 +1,5 @@
 from datetime import datetime
-from typing import Optional
+from typing import Literal, Optional
 from uuid import UUID
 
 from pydantic import BaseModel, EmailStr, Field
@@ -12,7 +12,8 @@ class RegisterRequest(BaseModel):
     password: str = Field(min_length=8, max_length=128)
     full_name: str = Field(min_length=1, max_length=200)
     preferred_language: str = "en"
-    role: UserRole = UserRole.citizen
+    role: Literal["citizen", "student", "professional"] = "citizen"
+    organization_name: str = Field(min_length=2, max_length=200, pattern=r"\S")
     privacy_notice_accepted: bool = True
 
 
@@ -41,6 +42,10 @@ class UserOut(BaseModel):
     voice_consent: bool
     training_consent: bool
     privacy_notice_accepted_at: Optional[datetime] = None
+    organization_id: UUID
+    organization_role: str
+    email_verified_at: Optional[datetime] = None
+    is_active: bool
     created_at: datetime
 
     model_config = {"from_attributes": True}

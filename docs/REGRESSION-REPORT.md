@@ -1,0 +1,66 @@
+# Regression checkpoint — 4 December 2026
+
+Branch: `backend-global`. Requested scope: use the remaining session allowance to test the implemented work and prepare the next checkpoint. This request supersedes the earlier instruction to leave testing to the user.
+
+## Result
+
+**69 backend tests passed in 39.20 seconds**, with no skips or failures in the final run. Frontend TypeScript checking passed. The production Docker web image built successfully using cached build layers. Authenticated browser smoke checks passed against an isolated API and database. This is bounded regression coverage, not proof that every feature or production condition is correct.
+
+No product-code defect was established by these checks, and no application behavior or database schema was changed. Added reusable regression coverage and external-service isolation. One newly written assertion initially expected a second task creation to succeed for an already-converted follow-up; the API correctly rejected it. The corrected test now checks both identical-ID retry success and different-ID duplicate rejection.
+
+The team handoff and two-page product summary now reflect these results. Both PDF pages were rendered and inspected after updating the delivery status. A PDF binary attribute was added to prevent Git line-ending conversion from damaging the generated artifact on Windows.
+
+## Automated coverage
+
+- Existing language/clarification pipeline and voice-state tests, using the stub provider.
+- Registration, verification expiry/replacement/single use, invitations/revocation, role boundaries, last-super-admin protection, suspension, login/refresh, email failure rollback, and cross-organization matter sharing.
+- Whole-matter owner/editor/viewer reads; folder-only, unrelated organization, unrelated super-admin, inactive, unverified, and anonymous denial where applicable.
+- Author-only time/client drafts, including rejected writes by another editor. Record IDs cannot be reused under another matter belonging to the same owner.
+- Diary recovery/version conflicts, clearing a private draft, approved debrief publication/history, and repeat approval.
+- Task assignment eligibility, source conversion deduplication, stale updates, completion, and reopening.
+- Time validation, concurrent saves, discarded-draft tombstones, source-change acknowledgement, approval, correction, voiding, and active minute totals.
+- Client suggestions preserved separately from authored text, idempotent generation, explicit apply/approval, concurrent-edit protection, provider failure recovery, invalid recipient rejection, encrypted stored content, and withdrawal history.
+- Manual court profile validation, observation retries, source-check ordering, profile revisions, withdrawal, and stale profile rejection.
+- Migration rehearsal from an empty database through 001–015, plus the existing downgrade-to-006/upgrade-to-head test retaining user/matter/share/conversation/message counts. This is not a populated production backup/restore rehearsal.
+
+The new coverage is in `backend/tests/test_cockpit_regression.py`. `backend/tests/conftest.py` clears configured AI keys and blocks the live LLM completion/stream methods and normal email sender; individual tests explicitly substitute controlled responses or message capture. Pytest uses an explicit function-scoped asyncio loop setting.
+
+## Local SMTP and browser checks
+
+The temporary API used `ata_org_test_regression_20261204`, Redis database 15, blank AI keys, and local Mailpit. Its UI ran on port 3001 and API on 8001. All authored records were synthetic.
+
+- Real local SMTP delivery to Mailpit: registration returned 201, unverified login 403, received verification token accepted with 200, verified login 200, synthetic matter creation 201. No email was delivered to an external mailbox.
+- Browser login, matter listing/opening, no redundant matter breadcrumb, initially hidden conversation panels, top navigation drawer opening from the right, styled matter conversation composer, and both panels closing.
+- Diary creation and save, task creation and persisted display.
+- Private time editing, explicit review/approval, and 30 non-billable minutes displayed in shared history.
+- Manual client update editing/review/approval and the explicit “Approved · not sent” history state.
+- Court profile creation, manually recorded no-next-date observation, source reference/history, and the explicit no-automatic-sync notice.
+- Organization super-admin screen showing the synthetic organization's members, role choices, invitation controls, and settings.
+- Court tracker inspected at 390 × 844; document width equaled viewport width (390 px). This is one narrow-screen smoke check, not a full mobile-device matrix.
+- Browser error/warning log was empty at the inspected checkpoints.
+
+Temporary API and frontend processes were stopped after checking. Normal app services remain running on ports 3000/8000, with Mailpit on 8025. The disposable database and synthetic Mailpit message remain local; the final automated suite replaced browser fixtures in that disposable database. No existing matter was used for these exercises.
+
+## Limits and incident record
+
+An initial baseline run inherited configured AI settings before isolation was added. It was stopped after 20 passing tests and **may have attempted provider requests**; successful requests or associated cost were not established. Subsequent automated runs used the isolation fixture; browser testing used blank provider keys. Do not describe the whole session as having made zero possible live AI requests.
+
+Not established here: live model answer/citation quality, live speech recognition/TTS or microphone permission behavior, document extraction/OCR and every upload/export format, full conversation streaming, all legacy analysis/research workflows, accessibility conformance, load/performance, multi-device/browser behavior, production SMTP/delivery, full backup restoration, or independent security review. Approval workflows were checked with deterministic generated suggestions; real provider quality still needs a separately controlled acceptance exercise.
+
+The previously documented embedding dependency/pseudo-embedding fallback remains unresolved. No reindexing or embedding-model change was made. Automatic court feeds and client-message sending remain unimplemented.
+
+## Reproduce backend checks
+
+Run sequentially from the repository root with the normal local services available. **Use only a disposable database whose name starts with `ata_org_test_`: the integration fixtures truncate organizations and related records. Never point these tests at `ata`.** The existing regression database already exists; use a fresh name for a new run if desired.
+
+```powershell
+docker exec ata-postgres createdb -U ata ata_org_test_new_run
+docker exec -e DATABASE_URL_SYNC=postgresql+psycopg://ata:ata@postgres:5432/ata_org_test_new_run ata-api alembic upgrade head
+docker exec -e ORG_TEST_DATABASE_URL=postgresql+asyncpg://ata:ata@postgres:5432/ata_org_test_new_run ata-api pytest -q --junitxml=/app/.pytest_cache/regression.xml
+```
+
+Run one suite at a time against a given database. Without `ORG_TEST_DATABASE_URL`, integration tests skip, so a default green pytest result does not establish their coverage. The final local machine-readable result is `backend/.pytest_cache/regression-20261204.xml` (ignored by Git).
+
+Frontend checks used `node node_modules/typescript/bin/tsc --noEmit -p apps/web/tsconfig.json` and `docker compose -p ata -f docker-compose.yml build web`. The pnpm launcher initially failed to resolve its registry metadata; direct execution of the installed TypeScript compiler passed. Docker build success reused cached compilation, not a clean uncached rebuild.
+
+Next implementation proposal: [NEXT-PHASES.md](NEXT-PHASES.md).

@@ -545,7 +545,7 @@ async def create_share(case_id: UUID, body: ShareIn, user: CurrentUser, db: DbSe
         if not folder:
             raise HTTPException(status_code=404, detail="Folder not found on this case")
     grantee = (
-        await db.execute(select(User).where(User.email == body.email.strip().lower(), User.deleted_at.is_(None)))
+        await db.execute(select(User).where(User.email == body.email.strip().lower(), User.organization_id == user.organization_id, User.is_active.is_(True), User.email_verified_at.is_not(None), User.deleted_at.is_(None)))
     ).scalar_one_or_none()
     if not grantee:
         raise HTTPException(status_code=404, detail="User with that email not found")

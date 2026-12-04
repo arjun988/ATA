@@ -26,6 +26,12 @@ class Settings(BaseSettings):
     jwt_access_token_minutes: int = 30
     jwt_refresh_token_days: int = 14
     jwt_algorithm: str = "HS256"
+    smtp_host: str = "localhost"
+    smtp_port: int = 1025
+    smtp_username: str = ""
+    smtp_password: str = ""
+    smtp_starttls: bool = False
+    mail_from: str = "A.T.A. <noreply@ata.local>"
 
     litellm_model: str = "gemini/gemini-flash-latest"
     openai_api_key: str = ""

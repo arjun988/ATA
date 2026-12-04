@@ -232,11 +232,11 @@ class LiteLLMProvider:
                     last_error = e
                     if "tools" in call_kwargs:
                         # Search grounding has its own (smaller) quota; keep the model, drop search
-                        logger.warning("web_search_failed_retrying", model=candidate, error=str(e)[:200])
+                        logger.warning("web_search_failed_retrying", model=candidate, error=type(e).__name__ if kwargs.get("redact_errors") else str(e)[:200])
                         call_kwargs.pop("tools", None)
                         continue
                     if _is_capacity_error(e) or "timeout" in str(e).lower():
-                        logger.warning("llm_capacity_fallback", model=candidate, error=str(e)[:160])
+                        logger.warning("llm_capacity_fallback", model=candidate, error=type(e).__name__ if kwargs.get("redact_errors") else str(e)[:160])
                         break
                     raise
             if resp is not None:

@@ -13,6 +13,7 @@ type AuthContextValue = {
     password: string;
     full_name: string;
     preferred_language?: string;
+    organization_name: string;
   }) => Promise<void>;
   logout: () => void;
   refreshUser: () => Promise<void>;
@@ -58,15 +59,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       password: string;
       full_name: string;
       preferred_language?: string;
+      organization_name: string;
     }) => {
-      const tokens = await api.register({
+      await api.register({
         ...payload,
         privacy_notice_accepted: true,
       });
-      setTokens(tokens.access_token, tokens.refresh_token);
-      await refreshUser();
     },
-    [refreshUser],
+    [],
   );
 
   const logout = useCallback(() => {

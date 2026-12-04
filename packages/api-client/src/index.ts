@@ -1,4 +1,14 @@
 import type {
+  CourtProfileContent, CourtProfile, CourtTracker, CourtObservationKind, CourtObservationContent, CourtObservationSummary, CourtObservation,
+  ClientUpdateContent, ClientUpdateDraft, ClientUpdateSummary, ClientUpdateApproval, ClientUpdateApprovalSummary,
+  TimeDraft, TimeDraftContent, TimeDraftCreate, TimeDraftPage, TimeSource, TimeSourceKind, TimeRecord, TimeHistoryPage,
+  MatterTask, MatterTaskContent, MatterTaskPage, TaskAssignee, TaskFollowUp,
+  DebriefReview, DebriefReviewSummary, DebriefReviewItem, DebriefApprovalHistory, DebriefPublication,
+  DiaryContent,
+  DiaryDraft,
+  DiaryDraftContent,
+  DiaryEntry,
+  DiaryPage,
   Case,
   CaseDetail,
   CaseDocument,
@@ -56,8 +66,9 @@ export class AtaApiClient {
     full_name: string;
     preferred_language?: string;
     privacy_notice_accepted?: boolean;
+    organization_name: string;
   }) {
-    return this.request<TokenResponse>("/api/auth/register", {
+    return this.request<{ message: string }>("/api/auth/register", {
       method: "POST",
       body: JSON.stringify(body),
     });
@@ -72,6 +83,42 @@ export class AtaApiClient {
 
   me() {
     return this.request<User>("/api/auth/me");
+  }
+
+  verifyEmail(token: string) {
+    return this.request<{ message: string }>("/api/auth/verify-email", { method: "POST", body: JSON.stringify({ token }) });
+  }
+
+  resendVerification(email: string) {
+    return this.request<{ message: string }>("/api/auth/resend-verification", { method: "POST", body: JSON.stringify({ email }) });
+  }
+
+  organization() {
+    return this.request<{ id: string; name: string; role: User["organization_role"] }>("/api/organization");
+  }
+
+  renameOrganization(name: string) {
+    return this.request("/api/organization", { method: "PATCH", body: JSON.stringify({ name }) });
+  }
+
+  organizationMembers() { return this.request<User[]>("/api/organization/members"); }
+
+  updateMember(id: string, role: User["organization_role"], is_active: boolean) {
+    return this.request<User>(`/api/organization/members/${id}`, { method: "PATCH", body: JSON.stringify({ role, is_active }) });
+  }
+
+  inviteMember(email: string, role: User["organization_role"]) {
+    return this.request<{ message: string }>("/api/organization/invitations", { method: "POST", body: JSON.stringify({ email, role }) });
+  }
+
+  organizationInvitations() {
+    return this.request<Array<{ id: string; email: string; role: User["organization_role"]; expires_at: string }>>("/api/organization/invitations");
+  }
+
+  revokeInvitation(id: string) { return this.request<void>(`/api/organization/invitations/${id}`, { method: "DELETE" }); }
+
+  acceptInvitation(body: { token: string; full_name: string; password: string; privacy_notice_accepted: boolean }) {
+    return this.request<{ message: string }>("/api/organization/accept-invitation", { method: "POST", body: JSON.stringify(body) });
   }
 
   updateMe(body: Partial<User> & {
@@ -108,6 +155,190 @@ export class AtaApiClient {
 
   getCase(id: string) {
     return this.request<CaseDetail>(`/api/cases/${id}`);
+  }
+
+  listDiary(caseId: string, offset = 0) {
+    return this.request<DiaryPage>(`/api/cases/${caseId}/diary?offset=${offset}&limit=30`);
+  }
+
+  matterTasks(caseId: string, status = "active", mine = false, offset = 0) {
+    return this.request<MatterTaskPage>(`/api/cases/${caseId}/tasks?status=${encodeURIComponent(status)}&mine=${mine}&offset=${offset}&limit=30`);
+  }
+
+  taskAssignees(caseId: string) { return this.request<TaskAssignee[]>(`/api/cases/${caseId}/tasks/assignees`); }
+
+  timeDrafts(caseId: string, offset = 0) {
+    return this.request<TimeDraftPage>(`/api/cases/${caseId}/time-drafts?offset=${offset}&limit=20`);
+  }
+
+  courtTracker(caseId: string) { return this.request<CourtTracker>(`/api/cases/${caseId}/court-tracking`); }
+  saveCourtProfile(caseId: string, version: number, content: CourtProfileContent) {
+    return this.request<CourtProfile>(`/api/cases/${caseId}/court-tracking/profile`, { method: "PUT", body: JSON.stringify({ ...content, version }) });
+  }
+  courtObservations(caseId: string, kind: CourtObservationKind | "", offset = 0) {
+    return this.request<{ items: CourtObservationSummary[]; total: number }>(`/api/cases/${caseId}/court-tracking/observations?offset=${offset}&limit=20${kind ? `&kind=${kind}` : ""}`);
+  }
+  courtObservation(caseId: string, id: string) { return this.request<CourtObservation>(`/api/cases/${caseId}/court-tracking/observations/${id}`); }
+  recordCourtObservation(caseId: string, id: string, profileVersion: number, content: CourtObservationContent) {
+    return this.request<CourtObservation>(`/api/cases/${caseId}/court-tracking/observations`, { method: "POST",
+      body: JSON.stringify({ ...content, observation_id: id, profile_version: profileVersion, acknowledged: true }) });
+  }
+  withdrawCourtObservation(caseId: string, id: string, version: number, reason: string) {
+    return this.request<CourtObservation>(`/api/cases/${caseId}/court-tracking/observations/${id}/withdraw`, { method: "POST", body: JSON.stringify({ version, reason }) });
+  }
+
+  clientUpdateDrafts(caseId: string, offset = 0) {
+    return this.request<{ items: ClientUpdateSummary[]; total: number }>(`/api/cases/${caseId}/client-updates/drafts?offset=${offset}&limit=20`);
+  }
+  clientUpdateSources(caseId: string, offset = 0) {
+    return this.request<{ items: TimeSource[]; total: number }>(`/api/cases/${caseId}/client-updates/sources?offset=${offset}&limit=10`);
+  }
+  createClientUpdate(caseId: string, draftId: string, source?: { id: string; version: number }) {
+    return this.request<ClientUpdateDraft>(`/api/cases/${caseId}/client-updates/drafts`, { method: "POST",
+      body: JSON.stringify({ draft_id: draftId, ...(source ? { source_id: source.id, source_version: source.version } : {}) }) });
+  }
+  clientUpdateDraft(caseId: string, id: string) { return this.request<ClientUpdateDraft>(`/api/cases/${caseId}/client-updates/drafts/${id}`); }
+  saveClientUpdate(caseId: string, id: string, version: number, content: ClientUpdateContent) {
+    return this.request<ClientUpdateDraft>(`/api/cases/${caseId}/client-updates/drafts/${id}`, { method: "PUT", body: JSON.stringify({ ...content, version }) });
+  }
+  discardClientUpdate(caseId: string, id: string, version: number) {
+    return this.request<{ id: string; status: "discarded" }>(`/api/cases/${caseId}/client-updates/drafts/${id}/discard`, { method: "POST", body: JSON.stringify({ version }) });
+  }
+  generateClientUpdate(caseId: string, id: string, version: number, sourceToken: string, requestId: string) {
+    return this.request<ClientUpdateDraft>(`/api/cases/${caseId}/client-updates/drafts/${id}/generate`, { method: "POST",
+      signal: AbortSignal.timeout(75000), body: JSON.stringify({ version, source_token: sourceToken, request_id: requestId }) });
+  }
+  resolveClientUpdateSuggestion(caseId: string, id: string, version: number, choice: "apply" | "dismiss") {
+    return this.request<ClientUpdateDraft>(`/api/cases/${caseId}/client-updates/drafts/${id}/suggestion`, { method: "POST", body: JSON.stringify({ version, choice }) });
+  }
+  approveClientUpdate(caseId: string, id: string, version: number, sourceToken: string | null) {
+    return this.request<ClientUpdateApproval>(`/api/cases/${caseId}/client-updates/drafts/${id}/approve`, { method: "POST",
+      body: JSON.stringify({ version, source_token: sourceToken, acknowledged: true }) });
+  }
+  clientUpdateHistory(caseId: string, offset = 0) {
+    return this.request<{ items: ClientUpdateApprovalSummary[]; total: number }>(`/api/cases/${caseId}/client-updates/history?offset=${offset}&limit=20`);
+  }
+  clientUpdateApproval(caseId: string, id: string) { return this.request<ClientUpdateApproval>(`/api/cases/${caseId}/client-updates/history/${id}`); }
+  withdrawClientUpdate(caseId: string, id: string, version: number, reason: string) {
+    return this.request<ClientUpdateApproval>(`/api/cases/${caseId}/client-updates/history/${id}/withdraw`, { method: "POST", body: JSON.stringify({ version, reason }) });
+  }
+
+  timeHistory(caseId: string, offset = 0) {
+    return this.request<TimeHistoryPage>(`/api/cases/${caseId}/time-records?offset=${offset}&limit=20`);
+  }
+
+  timeRecord(caseId: string, id: string) { return this.request<TimeRecord>(`/api/cases/${caseId}/time-records/${id}`); }
+
+  approveTime(caseId: string, id: string, version: number, sourceToken: string | null) {
+    return this.request<TimeRecord>(`/api/cases/${caseId}/time-records/${id}/approve`, {
+      method: "POST", body: JSON.stringify({ version, source_token: sourceToken, acknowledged: true }),
+    });
+  }
+
+  correctTime(caseId: string, id: string, version: number, reason: string, draftId: string) {
+    return this.request<TimeDraft>(`/api/cases/${caseId}/time-records/${id}/correction`, {
+      method: "POST", body: JSON.stringify({ version, reason, draft_id: draftId }),
+    });
+  }
+
+  voidTime(caseId: string, id: string, version: number, reason: string) {
+    return this.request<TimeRecord>(`/api/cases/${caseId}/time-records/${id}/void`, {
+      method: "POST", body: JSON.stringify({ version, reason }),
+    });
+  }
+
+  timeSources(caseId: string, kind: TimeSourceKind, offset = 0) {
+    return this.request<{ items: TimeSource[]; total: number }>(`/api/cases/${caseId}/time-drafts/sources?kind=${kind}&offset=${offset}&limit=10`);
+  }
+
+  timeDraft(caseId: string, draftId: string) { return this.request<TimeDraft>(`/api/cases/${caseId}/time-drafts/${draftId}`); }
+
+  createTimeDraft(caseId: string, body: TimeDraftCreate) {
+    return this.request<TimeDraft>(`/api/cases/${caseId}/time-drafts`, { method: "POST", body: JSON.stringify(body) });
+  }
+
+  saveTimeDraft(caseId: string, draftId: string, version: number, content: TimeDraftContent) {
+    return this.request<TimeDraft>(`/api/cases/${caseId}/time-drafts/${draftId}`, { method: "PUT", body: JSON.stringify({ ...content, version }) });
+  }
+
+  discardTimeDraft(caseId: string, draftId: string, version: number) {
+    return this.request<{ id: string; status: "discarded"; version: number }>(`/api/cases/${caseId}/time-drafts/${draftId}/discard`, {
+      method: "POST", body: JSON.stringify({ version }),
+    });
+  }
+
+  taskFollowUps(caseId: string, offset = 0) {
+    return this.request<{ items: Array<TaskFollowUp & { task_id: string | null }>; review_total: number }>(`/api/cases/${caseId}/tasks/follow-ups?offset=${offset}&limit=10`);
+  }
+
+  matterTask(caseId: string, taskId: string) { return this.request<MatterTask>(`/api/cases/${caseId}/tasks/${taskId}`); }
+
+  createMatterTask(caseId: string, body: MatterTaskContent & { task_id: string; source_review_id?: string; source_item_id?: string }) {
+    return this.request<MatterTask>(`/api/cases/${caseId}/tasks`, { method: "POST", body: JSON.stringify(body) });
+  }
+
+  updateMatterTask(caseId: string, taskId: string, body: MatterTaskContent & { version: number }) {
+    return this.request<MatterTask>(`/api/cases/${caseId}/tasks/${taskId}`, { method: "PATCH", body: JSON.stringify(body) });
+  }
+
+  getDiaryDraft(caseId: string) {
+    return this.request<DiaryDraft>(`/api/cases/${caseId}/diary-draft`);
+  }
+
+  saveDiaryDraft(caseId: string, draft: DiaryDraftContent, version: number) {
+    return this.request<DiaryDraft>(`/api/cases/${caseId}/diary-draft`, { method: "PUT", body: JSON.stringify({ draft, version }) });
+  }
+
+  clearDiaryDraft(caseId: string, version: number) {
+    return this.request<DiaryDraft>(`/api/cases/${caseId}/diary-draft?version=${version}`, { method: "DELETE" });
+  }
+
+  previewDiaryDebrief(caseId: string, entryId: string, version: number, signal?: AbortSignal) {
+    return this.request<DebriefReview>(`/api/cases/${caseId}/diary/${entryId}/debrief`, {
+      method: "POST", body: JSON.stringify({ version }), signal,
+    });
+  }
+
+  getDiaryEntry(caseId: string, entryId: string) {
+    return this.request<DiaryEntry>(`/api/cases/${caseId}/diary/${entryId}`);
+  }
+
+  diaryReviews(caseId: string, entryId: string, offset = 0) {
+    return this.request<{ items: DebriefReviewSummary[]; total: number }>(`/api/cases/${caseId}/diary/${entryId}/debrief?offset=${offset}&limit=20`);
+  }
+
+  diaryReview(caseId: string, entryId: string, reviewId: string) {
+    return this.request<DebriefReview>(`/api/cases/${caseId}/diary/${entryId}/debrief/${reviewId}`);
+  }
+
+  saveDiaryReview(caseId: string, entryId: string, reviewId: string, version: number, items: DebriefReviewItem[]) {
+    return this.request<DebriefReview>(`/api/cases/${caseId}/diary/${entryId}/debrief/${reviewId}`, {
+      method: "PUT", body: JSON.stringify({ version, items }),
+    });
+  }
+
+  discardDiaryReview(caseId: string, entryId: string, reviewId: string, version: number) {
+    return this.request<DebriefReview>(`/api/cases/${caseId}/diary/${entryId}/debrief/${reviewId}/discard`, {
+      method: "POST", body: JSON.stringify({ version }),
+    });
+  }
+
+  approveDiaryReview(caseId: string, entryId: string, reviewId: string, version: number) {
+    return this.request<DebriefPublication>(`/api/cases/${caseId}/diary/${entryId}/debrief/${reviewId}/approve`, {
+      method: "POST", body: JSON.stringify({ version, acknowledged: true }),
+    });
+  }
+
+  diaryApprovalHistory(caseId: string, entryId: string, offset = 0) {
+    return this.request<{ items: DebriefApprovalHistory[]; total: number }>(`/api/cases/${caseId}/diary/${entryId}/debrief/history?offset=${offset}&limit=10`);
+  }
+
+  createDiaryEntry(caseId: string, body: DiaryContent & { entry_id: string }) {
+    return this.request<DiaryEntry>(`/api/cases/${caseId}/diary`, { method: "POST", body: JSON.stringify(body) });
+  }
+
+  updateDiaryEntry(caseId: string, entryId: string, body: DiaryContent & { version: number }) {
+    return this.request<DiaryEntry>(`/api/cases/${caseId}/diary/${entryId}`, { method: "PATCH", body: JSON.stringify(body) });
   }
 
   updateCase(id: string, body: Partial<{ title: string; jurisdiction: string; summary: string; status: string }>) {
