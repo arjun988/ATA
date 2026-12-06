@@ -19,6 +19,8 @@ function Navigation({ onConversations, conversationsOpen }: { onConversations: (
   const matters = pathname.startsWith("/cases") || (pathname === "/talk" && !isConversation);
   return <nav className={styles.navigation} aria-label="Main navigation">
     <Link href="/cases" aria-current={matters ? "page" : undefined}>Matters</Link>
+    <Link href="/vault" aria-current={pathname.startsWith("/vault") ? "page" : undefined}>Firm Vault</Link>
+    <Link href="/studio" aria-current={pathname.startsWith("/studio") ? "page" : undefined}>Drafting Studio</Link>
     <button type="button" onClick={onConversations} aria-haspopup="dialog" aria-expanded={conversationsOpen} aria-current={pathname === "/history" || isConversation ? "page" : undefined}>Conversations</button>
   </nav>;
 }
@@ -66,7 +68,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     <a href="#workspace-content" className={styles.skipLink}>Skip to workspace</a>
     <header className={styles.topbar}>
       <Link href="/cases" className={styles.brand} aria-label="A.T.A. matters"><LogoMark className="!h-7 !w-7 !rounded-sm" /><span>A.T.A.</span></Link>
-      <Suspense fallback={<nav className={styles.navigation} aria-label="Main navigation"><Link href="/cases">Matters</Link><button type="button" onClick={() => setDrawer("recent")}>Conversations</button></nav>}><Navigation onConversations={() => setDrawer("recent")} conversationsOpen={drawer === "recent"} /></Suspense>
+      <Suspense fallback={<nav className={styles.navigation} aria-label="Main navigation"><Link href="/cases">Matters</Link><Link href="/vault">Firm Vault</Link><Link href="/studio">Drafting Studio</Link><button type="button" onClick={() => setDrawer("recent")}>Conversations</button></nav>}><Navigation onConversations={() => setDrawer("recent")} conversationsOpen={drawer === "recent"} /></Suspense>
       <div className={styles.utilities}>
         <Link href="/organization" className={styles.settingsLink} aria-label="Organization" aria-current={pathname === "/organization" ? "page" : undefined}><Building2 size={17} /><span>Organization</span></Link>
         <Link href="/history#conversation-search" className={styles.iconButton} aria-label="Search conversations" title="Search conversations"><Search size={17} /></Link>
