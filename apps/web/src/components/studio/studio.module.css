@@ -1,0 +1,16 @@
+.tabs { display: flex; gap: 8px; border-bottom: 1px solid rgb(var(--border)); padding-bottom: 16px; margin-bottom: 24px; }
+.tabs button { padding: 10px 18px; border: 1px solid transparent; border-radius: 4px; font-size: 14px; }
+.tabs button[aria-pressed=true] { border-color: rgb(var(--border)); background: rgb(var(--surface)); font-weight: 600; }
+.grid { display: grid; grid-template-columns: 270px minmax(0,1fr); gap: 28px; }
+.aside { padding: 20px; border: 1px solid rgb(var(--border)); align-self: start; background: rgb(var(--surface)); }
+.aside p { margin-top: 16px; }
+.list { border: 1px solid rgb(var(--border)); padding: 22px; background: rgb(var(--surface)); min-width: 0; }
+.list h2 { font-family: Georgia, serif; font-size: 24px; }
+.row { display: flex; justify-content: space-between; align-items: center; gap: 16px; border-bottom: 1px solid rgb(var(--border)); padding: 18px 0; }
+.row strong { display: block; font-weight: 550; overflow-wrap: anywhere; }
+.row small { display: block; margin-top: 6px; color: rgb(var(--muted)); }
+.editor { min-height: 360px !important; font-family: Georgia, serif; font-size: 16px !important; line-height: 1.85; padding: 24px !important; background: rgb(var(--background) / .4) !important; tab-size: 4; }
+.meta { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+.fields { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+.saved { font-size: 12px; color: rgb(var(--muted)); margin-block: 12px; }
+@media (max-width: 850px) { .grid, .fields { grid-template-columns: 1fr; } .row { flex-wrap: wrap; } .list { padding: 16px; } .editor { padding: 14px !important; } }
