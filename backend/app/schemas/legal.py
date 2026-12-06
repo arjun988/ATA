@@ -41,3 +41,6 @@ class LegalSearchResponse(BaseModel):
     query: str
     hits: list[LegalSearchHit]
     uncertainty: Optional[str] = None
+    retrieval_mode: str = "keyword"
+    embedding_status: str = "disabled"
+    embedding_profile: Optional[str] = None
