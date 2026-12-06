@@ -1,4 +1,11 @@
 import type {
+  StudioTemplate, StudioTemplateContent, StudioTemplateSummary, StudioTemplateCreate, StudioTemplateSave,
+  StudioDraft, StudioDraftSummary, StudioDraftCreate, StudioDraftSave, StudioRevisionPage,
+  VaultCollection, VaultCollectionCreate, VaultMember, VaultDocument, VaultPage,
+  VaultPublicationPreview, VaultPublicationCreate, VaultVersion, VaultVersionContent,
+  VaultMemberCandidate, VaultSource,
+  VaultSearchRequest, VaultSearchResults, VaultSearchStatus, VaultSearchSource,
+  VaultAnswerRequest, VaultAnswer,
   CourtProfileContent, CourtProfile, CourtTracker, CourtObservationKind, CourtObservationContent, CourtObservationSummary, CourtObservation,
   ClientUpdateContent, ClientUpdateDraft, ClientUpdateSummary, ClientUpdateApproval, ClientUpdateApprovalSummary,
   TimeDraft, TimeDraftContent, TimeDraftCreate, TimeDraftPage, TimeSource, TimeSourceKind, TimeRecord, TimeHistoryPage,
@@ -54,6 +61,162 @@ export class AtaApiClient {
 
   health() {
     return this.request<{ status: string; llm_provider_configured: boolean }>("/health");
+  }
+
+  studioTemplates(offset = 0, limit = 30, includeArchived = false) {
+    return this.request<{ items: StudioTemplateSummary[]; total: number; can_manage: boolean }>(`/api/studio/templates?offset=${offset}&limit=${limit}&include_archived=${includeArchived}`);
+  }
+  studioTemplate(id: string) { return this.request<StudioTemplate>(`/api/studio/templates/${encodeURIComponent(id)}`); }
+  createStudioTemplate(body: StudioTemplateCreate) {
+    return this.request<StudioTemplate>("/api/studio/templates", { method: "POST", body: JSON.stringify(body) });
+  }
+  saveStudioTemplate(id: string, body: StudioTemplateSave) {
+    return this.request<StudioTemplate>(`/api/studio/templates/${encodeURIComponent(id)}`, { method: "PUT", body: JSON.stringify(body) });
+  }
+  publishStudioTemplate(id: string, body: { version: number; revision: number; acknowledge_organization_sharing: boolean }) {
+    return this.request<StudioTemplate>(`/api/studio/templates/${encodeURIComponent(id)}/publish`, { method: "POST", body: JSON.stringify(body) });
+  }
+  archiveStudioTemplate(id: string, body: { version: number; archived: boolean }) {
+    return this.request<StudioTemplate>(`/api/studio/templates/${encodeURIComponent(id)}/archive`, { method: "POST", body: JSON.stringify(body) });
+  }
+  studioTemplateRevisions(id: string, offset = 0, limit = 30) {
+    return this.request<StudioRevisionPage>(`/api/studio/templates/${encodeURIComponent(id)}/revisions?offset=${offset}&limit=${limit}`);
+  }
+  studioTemplateRevision(id: string, number: number) {
+    return this.request<{ revision: number; created_at: string; content: StudioTemplateContent }>(`/api/studio/templates/${encodeURIComponent(id)}/revisions/${number}`);
+  }
+  studioDrafts(caseId: string, offset = 0, limit = 30, includeArchived = false) {
+    return this.request<{ items: StudioDraftSummary[]; total: number }>(`/api/studio/matters/${encodeURIComponent(caseId)}/drafts?offset=${offset}&limit=${limit}&include_archived=${includeArchived}`);
+  }
+  studioDraft(caseId: string, id: string) {
+    return this.request<StudioDraft>(`/api/studio/matters/${encodeURIComponent(caseId)}/drafts/${encodeURIComponent(id)}`);
+  }
+  createStudioDraft(caseId: string, body: StudioDraftCreate) {
+    return this.request<StudioDraft>(`/api/studio/matters/${encodeURIComponent(caseId)}/drafts`, { method: "POST", body: JSON.stringify(body) });
+  }
+  saveStudioDraft(caseId: string, id: string, body: StudioDraftSave) {
+    return this.request<StudioDraft>(`/api/studio/matters/${encodeURIComponent(caseId)}/drafts/${encodeURIComponent(id)}`, { method: "PUT", body: JSON.stringify(body) });
+  }
+  studioDraftRevisions(caseId: string, id: string, offset = 0, limit = 30) {
+    return this.request<StudioRevisionPage>(`/api/studio/matters/${encodeURIComponent(caseId)}/drafts/${encodeURIComponent(id)}/revisions?offset=${offset}&limit=${limit}`);
+  }
+  studioDraftRevision(caseId: string, id: string, number: number) {
+    return this.request<StudioDraft>(`/api/studio/matters/${encodeURIComponent(caseId)}/drafts/${encodeURIComponent(id)}/revisions/${number}`);
+  }
+
+  vaultCollections(offset = 0, limit = 50, includeArchived = false) {
+    return this.request<VaultPage<VaultCollection>>(`/api/vault/collections?offset=${offset}&limit=${limit}&include_archived=${includeArchived}`);
+  }
+
+  vaultSearchStatus() { return this.request<VaultSearchStatus>("/api/vault/search/status"); }
+
+  answerVault(body: VaultAnswerRequest, signal?: AbortSignal) {
+    return this.request<VaultAnswer>("/api/vault/answers", { method: "POST", body: JSON.stringify(body), signal });
+  }
+
+  searchVault(body: VaultSearchRequest, signal?: AbortSignal) {
+    return this.request<VaultSearchResults>("/api/vault/search", { method: "POST", body: JSON.stringify(body), signal });
+  }
+
+  vaultSearchSource(versionId: string, start: number, end: number, signal?: AbortSignal) {
+    return this.request<VaultSearchSource & { before: string; after: string }>(`/api/vault/search/sources/${encodeURIComponent(versionId)}?start=${start}&end=${end}`, { signal });
+  }
+
+  createVaultCollection(body: VaultCollectionCreate) {
+    return this.request<VaultCollection>("/api/vault/collections", { method: "POST", body: JSON.stringify(body) });
+  }
+
+  vaultCollection(id: string) {
+    return this.request<VaultCollection>(`/api/vault/collections/${encodeURIComponent(id)}`);
+  }
+
+  updateVaultCollection(id: string, body: { version: number; name: string; description: string }) {
+    return this.request<VaultCollection>(`/api/vault/collections/${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify(body) });
+  }
+
+  archiveVaultCollection(id: string, version: number, archived: boolean) {
+    return this.request<VaultCollection>(`/api/vault/collections/${encodeURIComponent(id)}/archive`, { method: "POST", body: JSON.stringify({ version, archived }) });
+  }
+
+  transferVaultCollection(id: string, version: number, userId: string) {
+    return this.request<{ id: string; owner_id: string; version: number }>(`/api/vault/collections/${encodeURIComponent(id)}/owner`, { method: "POST", body: JSON.stringify({ version, user_id: userId }) });
+  }
+
+  vaultMembers(id: string) {
+    return this.request<VaultMember[]>(`/api/vault/collections/${encodeURIComponent(id)}/members`);
+  }
+
+  lookupVaultMember(id: string, email: string) {
+    return this.request<VaultMemberCandidate>(`/api/vault/collections/${encodeURIComponent(id)}/member-lookup`, { method: "POST", body: JSON.stringify({ email }) });
+  }
+
+  vaultSources(id: string, offset = 0) {
+    return this.request<VaultPage<VaultSource> & { max_upload_mb: number }>(`/api/vault/collections/${encodeURIComponent(id)}/sources?offset=${offset}&limit=25`);
+  }
+
+  // Uses the existing private upload/extraction pipeline. Publishing is a separate request.
+  uploadVaultSource(file: File, onProgress: (percent: number) => void, signal?: AbortSignal) {
+    return new Promise<{ id: string; filename: string }>((resolve, reject) => {
+      const xhr = new XMLHttpRequest();
+      xhr.open("POST", `${this.opts.baseUrl}/api/research/upload`);
+      const token = this.opts.getAccessToken?.();
+      if (token) xhr.setRequestHeader("Authorization", `Bearer ${token}`);
+      const abort = () => xhr.abort();
+      const cleanup = () => signal?.removeEventListener("abort", abort);
+      xhr.upload.onprogress = (event) => { if (event.lengthComputable) onProgress(Math.round(event.loaded / event.total * 100)); };
+      xhr.onload = () => {
+        cleanup();
+        if (xhr.status === 401) this.opts.onUnauthorized?.();
+        let data: { id?: string; filename?: string; detail?: unknown };
+        try { data = JSON.parse(xhr.responseText); } catch { reject(new Error("Upload response unavailable. Refresh saved sources before retrying.")); return; }
+        if (xhr.status < 200 || xhr.status >= 300 || !data.id || !data.filename) {
+          reject(new Error(typeof data.detail === "string" ? data.detail : "Upload failed. Refresh saved sources before retrying."));
+        } else resolve({ id: data.id, filename: data.filename });
+      };
+      xhr.onerror = () => { cleanup(); reject(new Error("Connection lost. Refresh saved sources before uploading again; the upload may have completed.")); };
+      xhr.onabort = () => { cleanup(); reject(new Error("Upload interrupted. Refresh saved sources before uploading again.")); };
+      if (signal?.aborted) { reject(new Error("Upload cancelled")); return; }
+      signal?.addEventListener("abort", abort, { once: true });
+      const form = new FormData();
+      form.append("file", file);
+      xhr.send(form);
+    });
+  }
+
+  grantVaultMember(id: string, memberId: string, version: number, role: "viewer" | "editor") {
+    return this.request<VaultCollection>(`/api/vault/collections/${encodeURIComponent(id)}/members/${encodeURIComponent(memberId)}`, { method: "PUT", body: JSON.stringify({ version, role }) });
+  }
+
+  revokeVaultMember(id: string, memberId: string, version: number) {
+    return this.request<VaultCollection>(`/api/vault/collections/${encodeURIComponent(id)}/members/${encodeURIComponent(memberId)}?version=${version}`, { method: "DELETE" });
+  }
+
+  vaultPublicationPreview(collectionId: string, sourceId: string) {
+    return this.request<VaultPublicationPreview>(`/api/vault/collections/${encodeURIComponent(collectionId)}/sources/${encodeURIComponent(sourceId)}/publication-preview`);
+  }
+
+  publishVaultDocument(collectionId: string, body: VaultPublicationCreate) {
+    return this.request<{ document: VaultDocument; publication: VaultVersion }>(`/api/vault/collections/${encodeURIComponent(collectionId)}/publications`, { method: "POST", body: JSON.stringify(body) });
+  }
+
+  vaultDocuments(collectionId: string, offset = 0, limit = 50) {
+    return this.request<VaultPage<VaultDocument>>(`/api/vault/collections/${encodeURIComponent(collectionId)}/documents?offset=${offset}&limit=${limit}`);
+  }
+
+  vaultDocument(collectionId: string, documentId: string) {
+    return this.request<{ document: VaultDocument; publication: VaultVersionContent }>(`/api/vault/collections/${encodeURIComponent(collectionId)}/documents/${encodeURIComponent(documentId)}`);
+  }
+
+  vaultVersions(collectionId: string, documentId: string, offset = 0, limit = 50) {
+    return this.request<VaultPage<VaultVersion>>(`/api/vault/collections/${encodeURIComponent(collectionId)}/documents/${encodeURIComponent(documentId)}/versions?offset=${offset}&limit=${limit}`);
+  }
+
+  vaultVersion(collectionId: string, documentId: string, number: number) {
+    return this.request<VaultVersionContent>(`/api/vault/collections/${encodeURIComponent(collectionId)}/documents/${encodeURIComponent(documentId)}/versions/${number}`);
+  }
+
+  withdrawVaultDocument(collectionId: string, documentId: string, version: number, reason: string) {
+    return this.request<{ id: string; status: "withdrawn"; version: number }>(`/api/vault/collections/${encodeURIComponent(collectionId)}/documents/${encodeURIComponent(documentId)}/withdraw`, { method: "POST", body: JSON.stringify({ version, reason }) });
   }
 
   languages() {

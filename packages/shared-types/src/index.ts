@@ -400,6 +400,110 @@ export type VoiceState =
   | "ERROR"
   | "INTERRUPTED";
 
+export type VaultVisibility = "private" | "restricted" | "organization";
+export type VaultSearchRequest = { query: string; collection_id?: string; mode?: "keyword" | "hybrid"; limit?: number };
+export type VaultSearchSource = {
+  version_id: string; document_id: string; collection_id: string; collection_name: string;
+  title: string; filename: string; number: number; start: number; end: number;
+  excerpt: string; reference: string;
+};
+export type VaultSearchHit = VaultSearchSource & { match: "keyword" | "semantic" | "hybrid"; score: number };
+export type VaultSearchResults = {
+  items: VaultSearchHit[]; mode: "keyword" | "hybrid"; semantic_status: string;
+  eligible_documents: number; searched_documents: number; semantic_documents: number;
+  partial: boolean; more_matches: boolean; reference_basis: "published_text_characters"; max_documents: number;
+};
+export type VaultSearchStatus = { keyword_available: boolean; semantic_available: boolean; semantic_status: string; max_documents: number; generation_available: boolean };
+export type VaultAnswerRequest = Omit<VaultSearchRequest, "limit"> & { synthesis?: "extractive" | "generated"; acknowledge_provider?: boolean };
+export type VaultAnswer = {
+  status: "extractive" | "generated" | "insufficient_sources" | "insufficient_evidence" | "generation_disabled" | "provider_unavailable" | "invalid_grounding";
+  claims: Array<{ text: string | null; citations: Array<{ source_id: string; quote: string; start: number; end: number }> }>;
+  sources: Array<VaultSearchHit & { source_id: string }>;
+  coverage: Omit<VaultSearchResults, "items">;
+  notice: string;
+};
+export type VaultRole = "owner" | "editor" | "viewer";
+export type VaultPage<T> = { items: T[]; next_offset: number | null };
+export type VaultCollection = {
+  id: string;
+  organization_id: string;
+  owner_id: string;
+  name: string;
+  description: string;
+  visibility: VaultVisibility;
+  role: VaultRole;
+  version: number;
+  archived_at: string | null;
+  created_at: string;
+};
+export type VaultCollectionCreate = {
+  id: string;
+  name: string;
+  description?: string;
+  visibility?: VaultVisibility;
+};
+export type VaultMember = {
+  id: string;
+  full_name: string;
+  email: string;
+  is_active: boolean;
+  role: "viewer" | "editor";
+};
+export type VaultMemberCandidate = Pick<VaultMember, "id" | "full_name" | "email">;
+export type VaultSource = {
+  id: string;
+  filename: string;
+  content_type: string;
+  case_id: string | null;
+  version: number;
+  created_at: string;
+  extraction_state: "ready" | "empty" | "too_large" | "unavailable";
+};
+export type VaultDocument = {
+  id: string;
+  collection_id: string;
+  title: string;
+  version: number;
+  current_version: number;
+  status: "published";
+  created_at: string;
+};
+export type VaultSourceSnapshot = {
+  source_document_id: string;
+  source_version: number;
+  filename: string;
+  content_type: string;
+  extracted_text: string;
+};
+export type VaultVersion = {
+  id: string;
+  document_id: string;
+  number: number;
+  published_by_id: string | null;
+  created_at: string;
+};
+export type VaultVersionContent = VaultVersion & {
+  snapshot: VaultSourceSnapshot & { title: string; source_token: string };
+};
+export type VaultPublicationPreview = {
+  collection_id: string;
+  collection_version: number;
+  visibility: VaultVisibility;
+  source_token: string;
+  snapshot: VaultSourceSnapshot;
+  notice: string;
+};
+export type VaultPublicationCreate = {
+  version_id: string;
+  document_id: string;
+  expected_document_version: number;
+  collection_version: number;
+  source_document_id: string;
+  source_token: string;
+  title: string;
+  acknowledged: true;
+};
+
 export const SUPPORTED_LANGUAGES: LanguageOption[] = [
   { code: "en", name: "English", native: "English" },
   { code: "hi", name: "Hindi", native: "हिन्दी" },
@@ -415,3 +519,25 @@ export const SUPPORTED_LANGUAGES: LanguageOption[] = [
   { code: "as", name: "Assamese", native: "অসমীয়া" },
   { code: "ur", name: "Urdu", native: "اردو" },
 ];
+// Drafting Studio: manual, versioned templates and author-private matter drafts.
+export type StudioTemplateContent = { name: string; category: string; body_markdown: string; style_notes: string };
+export type StudioTemplateSummary = {
+  id: string; version: number; revision: number; published_revision: number | null;
+  archived: boolean; can_manage: boolean; created_at: string; name: string; category: string;
+};
+export type StudioTemplate = Omit<StudioTemplateSummary, "name" | "category"> & { content: StudioTemplateContent };
+export type StudioTemplateCreate = { id: string; content: StudioTemplateContent };
+export type StudioTemplateSave = { request_id: string; version: number; content: StudioTemplateContent };
+export type StudioDraftContent = { title: string; body_markdown: string; instructions: string; language: string };
+export type StudioTemplateSnapshot = { id: string; revision: number; content: StudioTemplateContent };
+export type StudioDraftSummary = {
+  id: string; case_id: string; author_id: string; version: number; revision: number;
+  archived: boolean; created_at: string; saved_at: string; title: string;
+};
+export type StudioDraft = Omit<StudioDraftSummary, "title"> & {
+  content: StudioDraftContent; template: StudioTemplateSnapshot | null; revision_archived: boolean;
+};
+export type StudioDraftCreate = { id: string; content: StudioDraftContent; template_id?: string; template_revision?: number };
+export type StudioDraftSave = { request_id: string; version: number; content: StudioDraftContent; archived: boolean };
+export type StudioRevisionSummary = { revision: number; created_at: string; author_id?: string | null };
+export type StudioRevisionPage = { items: StudioRevisionSummary[]; has_more: boolean };
