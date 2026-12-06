@@ -280,8 +280,10 @@ async def analyze_upload(
         return extracted[:50000], analysis
 
     analysis = await analyze_text_document(text, filename=filename)
-    extracted = (analysis.get("extracted_text") or text or "").strip()
-    return extracted[:50000], analysis
+    # Deterministically extracted source text must not be replaced by an LLM's
+    # transcription/rephrasing (or the development stub's prompt echo).
+    # AI interpretation stays in analysis; only images use model OCR above.
+    return (text or "").strip()[:50000], analysis
 
 # Back-compat aliases used by older research upload path
 async def analyze_pdf_bytes(text: str) -> dict[str, Any]:
