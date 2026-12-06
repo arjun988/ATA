@@ -1,199 +1,127 @@
 from __future__ import annotations
 
-import re
+import logging
 from typing import Any, Optional
 
-from sqlalchemy import or_, select, text
+from sqlalchemy import func, or_, select
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.legal.embeddings import embed_text, stub_embed
+from app.legal.embeddings import (
+    EMBED_DIM, EMBED_MODEL, PROFILE_ID, EmbeddingUnavailable,
+    compatible_vector, configuration_status, embed_text_async,
+)
+from app.legal.keywords import keyword_score, terms
 from app.models.legal import LegalChunk, LegalDocument
 from app.schemas.legal import LegalDocumentOut, LegalSearchHit, LegalSearchRequest, LegalSearchResponse
 
-# Back-compat for older imports
-__all__ = ["stub_embed", "embed_text", "hybrid_search", "search_chunks_for_query"]
+logger = logging.getLogger(__name__)
 
 
-def _cosine(a: list[float], b: list[float]) -> float:
-    return sum(x * y for x, y in zip(a, b))
-
-
-def _keyword_score(query: str, content: str) -> float:
-    q_terms = set(re.findall(r"\w+", query.lower()))
-    if not q_terms:
-        return 0.0
-    c_terms = set(re.findall(r"\w+", content.lower()))
-    overlap = len(q_terms & c_terms)
-    return overlap / max(len(q_terms), 1)
-
-
-async def search_chunks_for_query(
-    db: AsyncSession,
-    query: str,
-    *,
-    jurisdiction: Optional[str] = None,
-    limit: int = 5,
-) -> list[dict[str, Any]]:
-    req = LegalSearchRequest(query=query, jurisdiction=jurisdiction, limit=limit)
-    resp = await hybrid_search(db, req)
-    return [
-        {
-            "title": h.document.title,
-            "source_url": h.document.source_url,
-            "source_authority": h.document.source_authority,
-            "jurisdiction": h.document.jurisdiction,
-            "provision_ref": h.provision_ref,
-            "snippet": h.snippet,
-            "score": h.score,
-            "document_id": str(h.document.id),
-            "chunk_id": str(h.chunk_id),
-        }
-        for h in resp.hits
-    ]
-
-
-async def _pgvector_candidates(
-    db: AsyncSession,
-    q_emb: list[float],
-    body: LegalSearchRequest,
-    limit: int = 40,
-) -> list[tuple[LegalChunk, LegalDocument, float]]:
-    """Try DB-side pgvector distance; fall back to empty on any SQL error."""
-    try:
-        emb_literal = "[" + ",".join(f"{x:.8f}" for x in q_emb) + "]"
-        filters = ["1=1"]
-        params: dict[str, Any] = {"emb": emb_literal, "lim": limit}
-        if body.jurisdiction and body.jurisdiction.lower() not in {"india", "bharat"}:
-            filters.append("(d.jurisdiction ILIKE :j OR d.jurisdiction ILIKE '%India%')")
-            params["j"] = f"%{body.jurisdiction}%"
-        elif body.jurisdiction:
-            filters.append("d.jurisdiction ILIKE '%India%'")
-        if body.document_type:
-            filters.append("d.document_type = :dtype")
-            params["dtype"] = body.document_type
-        if body.court:
-            filters.append("d.source_authority ILIKE :court")
-            params["court"] = f"%{body.court}%"
-        where = " AND ".join(filters)
-        sql = text(
-            f"""
-            SELECT c.id
-            FROM legal_chunks c
-            JOIN legal_documents d ON d.id = c.document_id
-            WHERE c.embedding IS NOT NULL AND {where}
-            ORDER BY c.embedding <=> CAST(:emb AS vector)
-            LIMIT :lim
-            """
-        )
-        result = await db.execute(sql, params)
-        ids = [row[0] for row in result.all()]
-        if not ids:
-            return []
-        stmt = (
-            select(LegalChunk, LegalDocument)
-            .join(LegalDocument, LegalChunk.document_id == LegalDocument.id)
-            .where(LegalChunk.id.in_(ids))
-        )
-        rows = (await db.execute(stmt)).all()
-        by_id = {str(c.id): (c, d) for c, d in rows}
-        out: list[tuple[LegalChunk, LegalDocument, float]] = []
-        for i, cid in enumerate(ids):
-            pair = by_id.get(str(cid))
-            if not pair:
-                continue
-            # rank score from position
-            out.append((pair[0], pair[1], 1.0 - (i / max(len(ids), 1))))
-        return out
-    except Exception:
-        return []
-
-
-async def hybrid_search(db: AsyncSession, body: LegalSearchRequest) -> LegalSearchResponse:
-    q_emb = embed_text(body.query)
-
-    vector_hits = await _pgvector_candidates(db, q_emb, body, limit=max(body.limit * 8, 40))
-
-    stmt = (
-        select(LegalChunk, LegalDocument)
-        .join(LegalDocument, LegalChunk.document_id == LegalDocument.id)
-    )
+def _scope(body: LegalSearchRequest):
+    stmt = select(LegalChunk, LegalDocument).join(LegalDocument, LegalChunk.document_id == LegalDocument.id)
     if body.jurisdiction and body.jurisdiction.lower() not in {"india", "bharat"}:
-        stmt = stmt.where(
-            or_(
-                LegalDocument.jurisdiction.ilike(f"%{body.jurisdiction}%"),
-                LegalDocument.jurisdiction.ilike("%India%"),
-            )
-        )
+        stmt = stmt.where(or_(LegalDocument.jurisdiction.ilike(f"%{body.jurisdiction}%"),
+                             LegalDocument.jurisdiction.ilike("%India%")))
     elif body.jurisdiction:
         stmt = stmt.where(LegalDocument.jurisdiction.ilike("%India%"))
     if body.document_type:
         stmt = stmt.where(LegalDocument.document_type == body.document_type)
     if body.court:
         stmt = stmt.where(LegalDocument.source_authority.ilike(f"%{body.court}%"))
+    return stmt
 
-    # Keyword prefilter via ILIKE when query has tokens
-    terms = [t for t in re.findall(r"\w+", body.query.lower()) if len(t) > 2][:6]
-    if terms:
-        kw_clause = or_(
-            *[LegalChunk.content.ilike(f"%{t}%") for t in terms],
-            *[LegalChunk.provision_ref.ilike(f"%{t}%") for t in terms],
-            *[LegalDocument.title.ilike(f"%{t}%") for t in terms],
-        )
-        kw_result = await db.execute(stmt.where(kw_clause).limit(120))
-        kw_rows = kw_result.all()
+
+def _profile_scope(stmt):
+    return stmt.where(LegalChunk.embedding.is_not(None),
+                      LegalChunk.meta["embedding_profile"].astext == PROFILE_ID,
+                      LegalChunk.meta["embedding_task"].astext == "RETRIEVAL_DOCUMENT")
+
+
+async def index_status(db: AsyncSession) -> dict:
+    total = await db.scalar(select(func.count()).select_from(LegalChunk))
+    vectors = await db.scalar(select(func.count()).select_from(LegalChunk).where(LegalChunk.embedding.is_not(None)))
+    tagged = await db.scalar(_profile_scope(select(func.count()).select_from(LegalChunk)))
+    return {"configuration": configuration_status(), "provider_probed": False,
+            "profile": PROFILE_ID, "model": EMBED_MODEL, "dimensions": EMBED_DIM,
+            "total_chunks": total, "stored_vectors": vectors, "current_profile_tagged": tagged,
+            "legacy_or_other_vectors": vectors - tagged,
+            "matter_retrieval_mode": "keyword",
+            "note": "Tags alone do not prove readiness. Search also validates content hashes and vectors. Run the read-only reindex plan for a full check."}
+
+
+async def hybrid_search(db: AsyncSession, body: LegalSearchRequest) -> LegalSearchResponse:
+    stmt = _scope(body)
+    state = configuration_status()
+    q_emb = None
+    vector_rows = []
+    if state == "configured_not_probed":
+        tagged = (await db.execute(_profile_scope(stmt).limit(1))).first()
+        if not tagged:
+            state = "index_unavailable"
+        else:
+            try:
+                q_emb = await embed_text_async(body.query, task="RETRIEVAL_QUERY")
+                # A failed vector query must not poison the caller's transaction.
+                async with db.begin_nested():
+                    vector_rows = (await db.execute(
+                        _profile_scope(stmt).order_by(LegalChunk.embedding.cosine_distance(q_emb), LegalChunk.id)
+                        .limit(max(body.limit * 8, 40)))).all()
+                state = "ready"
+            except EmbeddingUnavailable as exc:
+                state = exc.code
+                logger.warning("legal_retrieval_keyword_fallback: %s", state)
+            except SQLAlchemyError:
+                state = "vector_query_failed"
+                logger.warning("legal_retrieval_keyword_fallback: vector_query_failed")
+                q_emb = None
+
+    query_terms = sorted(terms(body.query))[:16]
+    if query_terms:
+        clause = or_(*[column.ilike(f"%{term}%") for term in query_terms
+                       for column in (LegalChunk.content, LegalChunk.provision_ref, LegalDocument.title)])
+        keyword_rows = (await db.execute(stmt.where(clause).order_by(LegalChunk.id).limit(120))).all()
     else:
-        kw_rows = []
+        keyword_rows = []
 
-    broad = (await db.execute(stmt.limit(200))).all() if not vector_hits and not kw_rows else []
-
-    scored: dict[str, tuple[float, LegalChunk, LegalDocument]] = {}
-
-    def consider(chunk: LegalChunk, doc: LegalDocument, bonus: float = 0.0) -> None:
-        blob = f"{doc.title} {chunk.content} {chunk.provision_ref or ''} {chunk.search_tsv or ''}"
-        kw = _keyword_score(body.query, blob)
-        emb = list(chunk.embedding) if chunk.embedding is not None else embed_text(chunk.content)
-        sem = _cosine(q_emb, emb)
-        score = 0.50 * kw + 0.45 * max(sem, 0) + bonus
-        if kw > 0 or sem > 0.12 or bonus > 0:
-            prev = scored.get(str(chunk.id))
-            if not prev or score > prev[0]:
-                scored[str(chunk.id)] = (score, chunk, doc)
-
-    for chunk, doc, bonus in vector_hits:
-        consider(chunk, doc, bonus=0.08 * bonus)
-    for chunk, doc in kw_rows:
-        consider(chunk, doc)
-    for chunk, doc in broad:
-        consider(chunk, doc)
-
-    if not scored:
-        return LegalSearchResponse(
-            query=body.query,
-            hits=[],
-            uncertainty=(
-                "No legal documents are available in the corpus for this query. "
-                "A.T.A. will not invent citations."
-            ),
-        )
-
-    ranked = sorted(scored.values(), key=lambda x: x[0], reverse=True)
-    hits: list[LegalSearchHit] = []
-    for score, chunk, doc in ranked[: body.limit]:
-        hits.append(
-            LegalSearchHit(
-                document=LegalDocumentOut.model_validate(doc),
-                chunk_id=chunk.id,
-                provision_ref=chunk.provision_ref,
-                snippet=chunk.content[:400],
-                score=round(float(score), 4),
-                is_retrieved_source=True,
-            )
-        )
-
-    uncertainty = None
+    scored = {}
+    semantic_used = False
+    for chunk, doc in [*vector_rows, *keyword_rows]:
+        kw = keyword_score(body.query, f"{doc.title} {chunk.content} {chunk.provision_ref or ''}")
+        vector = compatible_vector(chunk) if q_emb is not None else None
+        sem = 0.0
+        if vector is not None:
+            semantic_used = True
+            sem = max(0.0, sum(a * b for a, b in zip(q_emb, vector)))
+        # No random-vector matches and no unconditional rank-position bonus.
+        if kw > 0 or sem > 0.12:
+            scored[str(chunk.id)] = (0.55 * kw + 0.45 * sem, chunk, doc)
+    if state == "ready" and not semantic_used:
+        state = "index_unavailable"
+    mode = "hybrid" if semantic_used else "keyword"
+    ranked = sorted(scored.values(), key=lambda row: (-row[0], str(row[1].id)))[:body.limit]
+    hits = [LegalSearchHit(document=LegalDocumentOut.model_validate(doc), chunk_id=chunk.id,
+                provision_ref=chunk.provision_ref, snippet=chunk.content[:400], score=round(score, 4))
+            for score, chunk, doc in ranked]
+    notes = []
+    if mode == "keyword":
+        notes.append(f"Keyword-only retrieval (semantic status: {state}). Semantic relevance has not been assessed.")
+    else:
+        notes.append("Semantic ranking uses only compatible, versioned vectors; other chunks use keyword matching.")
     if not hits:
-        uncertainty = (
-            "Retrieval returned no sufficiently relevant authoritative snippets. "
-            "Do not treat generative text as a verified citation."
-        )
-    return LegalSearchResponse(query=body.query, hits=hits, uncertainty=uncertainty)
+        notes.append("No matching snippets were found in the searched corpus. Do not invent citations.")
+    return LegalSearchResponse(query=body.query, hits=hits, uncertainty=" ".join(notes),
+                               retrieval_mode=mode, embedding_status=state,
+                               embedding_profile=PROFILE_ID if semantic_used else None)
+
+
+async def search_chunks_for_query(
+    db: AsyncSession, query: str, *, jurisdiction: Optional[str] = None, limit: int = 5,
+) -> list[dict[str, Any]]:
+    response = await hybrid_search(db, LegalSearchRequest(query=query, jurisdiction=jurisdiction, limit=limit))
+    return [{"title": hit.document.title, "source_url": hit.document.source_url,
+             "source_authority": hit.document.source_authority, "jurisdiction": hit.document.jurisdiction,
+             "provision_ref": hit.provision_ref, "snippet": hit.snippet, "score": hit.score,
+             "document_id": str(hit.document.id), "chunk_id": str(hit.chunk_id),
+             "retrieval_mode": response.retrieval_mode, "retrieval_note": response.uncertainty}
+            for hit in response.hits]
