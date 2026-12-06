@@ -1,4 +1,6 @@
 from app.models.user import User, UserRole
+from app.models.drafting_studio import StudioTemplate, StudioTemplateRevision, StudioDraft, StudioDraftRevision
+from app.models.vault import VaultCollection, VaultGrant, VaultDocument, VaultVersion, VaultSearchIndex
 from app.models.task import MatterTask
 from app.models.time_entry import MatterTimeEntry
 from app.models.client_update import MatterClientUpdate
@@ -24,6 +26,8 @@ from app.models.matter import (
 )
 
 __all__ = [
+    "StudioTemplate", "StudioTemplateRevision", "StudioDraft", "StudioDraftRevision",
+    "VaultCollection", "VaultGrant", "VaultDocument", "VaultVersion", "VaultSearchIndex",
     "MatterTask",
     "MatterTimeEntry",
     "MatterClientUpdate",
