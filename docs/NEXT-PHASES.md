@@ -1,33 +1,34 @@
-# Proposed next work — Firm Vault
+# Next work — Drafting Studio
 
-Prepared 4 December 2026 on `backend-global`. This is a plan, not an implemented feature or authorization to connect external services. The current request was regression testing and planning; the broader product roadmap still contains four later products after the Cockpit: Firm Vault, Drafting Studio, Review Desk, and Hearing Prep Simulator.
+Updated **6 December 2026**, branch `backend-global`.
 
-## Start with the retrieval foundation
+## Current checkpoint
 
-The recommended next implementation checkpoint is **Vault 0: retrieval reliability and scope**. Existing document uploads, extraction grids, and retrieval code already cover parts of this area. Inspect and reuse them before adding another storage or upload system. The known pseudo-embedding fallback must be addressed before describing firm-wide semantic retrieval as reliable.
+**Latest: Phase 2A implemented; next is 2B.** The user split Phase 2 at 32% remaining usage. Read [DRAFTING-STUDIO-2A-HANDOFF.md](DRAFTING-STUDIO-2A-HANDOFF.md): `/studio` now provides template management, published-template selection, and private matter draft editing. **2B** covers dictation, revision history/recovery, stronger unsaved-work handling, and export. Migration remains 018; behavioral tests stay deferred to Phase 4. Phase 1 notes below describe the underlying foundation.
 
-| Checkpoint | Deliverable | Completion boundary |
-| --- | --- | --- |
-| Vault 0 — foundation | Inventory existing document/retrieval paths, select one supported embedding configuration, make unavailable-provider behavior explicit, and document index model/dimensions/version plus a safe reindex plan. | Deterministic retrieval checks pass; failed embedding generation is visible; no silent mixing of old/new vector spaces. Preserve existing data and do not start a bulk reindex without a concrete migration checkpoint. |
-| Vault 1A — storage and access | Organization-scoped knowledge collections, document metadata and versions, private/shared visibility, and reusable existing ingestion services. | Cross-organization, unauthorized collection, and revoked-access requests fail; matter-private material is not automatically promoted to the firm collection. |
-| Vault 1B — usable library | Restrained library UI, upload progress, extraction/indexing states, retryable failures, document preview, and explicit publishing into authorized collections. | A user can add, find, preview, and manage a synthetic document; another authorized member sees only shared content. |
-| Vault 2A — permission-aware search | Keyword and semantic retrieval with permission filtering, version identity, and source page/section references where extraction supports them. | Unauthorized snippets/counts are not exposed; deleted or superseded content is excluded appropriately; empty results are handled honestly. |
-| Vault 2B — grounded answers and pilot | Answers linked to permitted source excerpts, clear uncertainty, retrieval evaluation fixtures, and a small firm pilot checklist. | Grounding and refusal cases are reviewed; the response distinguishes sources from inference; handoff includes measured limitations and rollback steps. |
+The underlying **Phase 1** provides backend templates, explicit firm publication, private matter drafts, immutable revisions, and typed client contracts. Its historical delivery is recorded in [DRAFTING-STUDIO-1-HANDOFF.md](DRAFTING-STUDIO-1-HANDOFF.md); Phase 2A now supplies the first Studio UI.
 
-These are proposed implementation slices, to refine against the original feature specification at each kickoff. They are not a guarantee of session duration or usage consumption. Start with Vault 0 only; each later slice should remain independently reviewable and resumable.
+Migration **018** applied after `.local/backups/ata-before-drafting-018-20261206.dump`. Python syntax and TypeScript checks passed; API startup completed. Behavioral tests are deferred until the final phase. Earlier Vault tests do not validate Studio.
 
-## Keep each session resumable
+## Four phases
 
-At the end of each slice, leave a runnable checkpoint, targeted verification results, exact pending work, migration/backup status, and updated team handoff. Avoid beginning the next schema change or long reindex near the end of a session. A saved checkpoint matters more than estimating the remaining usage percentage.
+1. **Foundation — implemented:** storage, permissions, template publication, private drafts/revisions, API/client contracts.
+2. **Drafting workspace — split:** 2A template management/basic editing is implemented; 2B dictation, revision recovery, and reviewed export is next.
+3. **Assisted drafting and review:** firm-style suggestions, explicit apply, citation review with unverified labels, old-to-new code suggestions.
+4. **Word add-in and final validation:** Word task pane, authenticated access, explicit document writes, then deferred backend/UI/export/host acceptance and handoff.
 
-Keep the `backend-global` branch unless the user changes it. Organization super admins remain scoped to their own organization, and their role never grants automatic access to private matters. Preserve current cockpit APIs and private drafts. Additive storage changes need a backup and rollback plan.
+See [DRAFTING-STUDIO-PLAN.md](DRAFTING-STUDIO-PLAN.md) for scope, existing components, and acceptance backlog. Split larger phases into smaller checkpoints if usage is tight. Four phases are not a guarantee of four sessions or a particular five-hour allowance.
 
-Langflow remains optional and has not been added. Decide whether an adapter is useful when a concrete retrieval/generation workflow needs it; authorization, validated writes, and approval stay in A.T.A.'s backend. Provider availability and cost need a controlled exercise separate from deterministic regression tests.
+## Earlier Vault status
 
-## Separate follow-up acceptance
+All five planned Vault slices are implemented. Final controlled validation passed 137 backend tests, production builds, selected browser workflows, and a synthetic database-only restore. Exact coverage: [VAULT-2B-HANDOFF.md](VAULT-2B-HANDOFF.md). Semantic search and AI synthesis remain disabled. The [controlled pilot checklist](VAULT-PILOT-CHECKLIST.md) remains separate acceptance work; it does not block the user's explicit request to start Studio.
 
-The [regression report](REGRESSION-REPORT.md) records the checks completed and the remaining gaps. Before a real firm pilot, prioritize document upload/extraction/export coverage, live dictation and conversation streaming, controlled provider-quality evaluation, retrieval remediation, production configuration/security review, and backup restoration. Automatic court synchronization remains dependent on authorized API access. Sending client emails, task reminders, calendar sync, billing exports, and meeting recording remain separate scopes.
+## Preserve these boundaries
+
+Stay on `backend-global` and preserve uncommitted work. Organization super admins manage only their own organization; administrative status does not unlock private matters, collections, or Studio drafts. Keep Cockpit APIs, retained publications, private drafts, and restrained UI. Back up before schema changes.
+
+Reuse existing Draft/Analysis, dictation, export, research, and code-map components where appropriate; do not silently overwrite existing work products. Word integration remains in Studio scope. Langflow is optional and uninstalled. Paid provider traffic, bulk firm indexing, and external messages need an explicitly agreed scope.
 
 ## Resume prompt
 
-> Continue A.T.A. on backend-global. Read docs/TEAM-HANDOFF.md, docs/REGRESSION-REPORT.md, and docs/NEXT-PHASES.md. Start Vault 0 only: inspect existing ingestion/retrieval and resolve the documented embedding fallback safely, with explicit index identity and a reviewable reindex plan. Preserve organization/matter boundaries and current cockpit functionality. Do not silently reindex existing data or add email delivery or automatic court integrations. Finish a bounded checkpoint with focused checks and an updated handoff.
+> Continue A.T.A. on backend-global. Read docs/TEAM-HANDOFF.md, docs/DRAFTING-STUDIO-PLAN.md, and docs/DRAFTING-STUDIO-2A-HANDOFF.md. Start 2B: dictation, revision history/recovery, stronger unsaved-work handling, and reviewed export. Preserve the new /studio workspace, existing Draft/Analysis tools, permissions, and pending changes. Keep providers disabled and behavioral tests deferred until Phase 4, with syntax/type/build checks at each checkpoint. Update the handoff with actual work and limits.

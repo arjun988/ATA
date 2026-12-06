@@ -1,4 +1,20 @@
-# Regression checkpoint — 4 December 2026
+# Regression checkpoints — latest 6 December 2026
+
+## Drafting Studio Phase 1 — tests deferred
+
+**Phase 2A update:** the visible `/studio` workspace was added with template management and basic private drafting. TypeScript checking passed; final build/deployment status is in [DRAFTING-STUDIO-2A-HANDOFF.md](DRAFTING-STUDIO-2A-HANDOFF.md). No behavioral/browser tests or template/draft write exercises were run; these remain deferred to Phase 4. No new migration in 2A.
+
+The user authorized starting Drafting Studio after Vault. Migration 018 applied after backup; Python syntax compilation, TypeScript checking, and API startup passed. **No Studio behavioral tests or browser/API write exercises were run.** The prior 137-test result below does not validate Studio or migration 018. Final-phase backlog: [DRAFTING-STUDIO-PLAN.md](DRAFTING-STUDIO-PLAN.md).
+
+## Final Vault validation — 5–6 December 2026
+
+The deferred tests ran in the final Vault 2B phase. **137 backend tests passed in 96.37 seconds**, with no failures or skips after the source-integrity fix. Production web builds passed compiler/type/lint checks. Selected synthetic browser publication, retained-reader, quoted-answer, and citation-opening workflows passed. A disposable database backup restored successfully with matching Vault row counts/digests and migration 017. No live AI/embedding calls or email delivery were performed during this validation.
+
+Detailed coverage, test isolation, browser limitations, restore boundaries, and remaining pilot work are recorded in [VAULT-2B-HANDOFF.md](VAULT-2B-HANDOFF.md). Semantic/generated behavior used controlled providers, not a live relevance evaluation. A source-integrity defect found during review was fixed: model analysis no longer replaces deterministic extracted text for non-image uploads. Existing stored text is not rewritten. Main firm data was not used as test data.
+
+## Historical baseline — 4 December 2026
+
+The remaining sections describe the earlier baseline only. Vault 0 subsequently passed 102 tests; the final Vault run above supersedes the count. Historical provider-request concerns below belong to the initial baseline, not the isolated final Vault run.
 
 Branch: `backend-global`. Requested scope: use the remaining session allowance to test the implemented work and prepare the next checkpoint. This request supersedes the earlier instruction to leave testing to the user.
 
