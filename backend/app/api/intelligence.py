@@ -12,7 +12,7 @@ from app.models.research import UploadedDocument
 from app.services import deep_research as research_svc
 from app.services import doc_intelligence as intel_svc
 from app.services import drafting as drafting_svc
-from app.services.case_access import get_access_grant, require_case_access
+from app.services.case_access import filter_documents_async, get_access_grant, require_case_access
 from app.services.crypto_at_rest import plain_document_text
 from app.services.playbooks import get_playbook, list_playbooks, run_playbook_on_case
 from app.services.vault_rag import format_rag_block, retrieve_matter_chunks
@@ -83,12 +83,18 @@ async def _owned_doc_text(db, user_id: UUID, document_id: UUID, case_id: UUID | 
         raise HTTPException(status_code=404, detail="Document not found")
     if doc.case_id and not case_id:
         await require_case_access(db, user_id, doc.case_id, min_role="viewer")
+    if doc.case_id:
+        grant = await get_access_grant(db, user_id, doc.case_id)
+        if not grant or not await filter_documents_async(db, doc.case_id, [doc], grant):
+            raise HTTPException(status_code=404, detail="Document not found")
     return doc, plain_document_text(doc)
 
 
 async def _case_matter_text(db, user_id: UUID, case_id: UUID, question: str | None = None) -> tuple[Case, str]:
     case = await require_case_access(db, user_id, case_id, min_role="viewer")
     grant = await get_access_grant(db, user_id, case_id)
+    if grant is None:
+        raise HTTPException(status_code=404, detail="Case not found")
     if question:
         chunks = await retrieve_matter_chunks(db, case_id=case_id, question=question, grant=grant, top_k=10)
         if chunks:
@@ -100,14 +106,13 @@ async def _case_matter_text(db, user_id: UUID, case_id: UUID, question: str | No
             .order_by(UploadedDocument.created_at.desc())
         )
     ).scalars().all()
-    from app.services.case_access import filter_documents_async
-
     docs = await filter_documents_async(db, case_id, list(docs), grant)
     blocks = []
     for d in docs:
         body = plain_document_text(d)
         blocks.append(f"### {d.filename}\n{body[:4000]}")
-    return case, "\n\n".join(blocks)[:24000]
+    note = "No keyword matches; the following is bounded authorized context, not semantic retrieval.\n" if question else ""
+    return case, note + "\n\n".join(blocks)[:24000]
 
 
 @router.post("/research")
