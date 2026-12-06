@@ -1,11 +1,17 @@
 from fastapi import APIRouter, Depends, Query
 
 from app.api.deps import CurrentUser, DbSession, enforce_rate_limit
-from app.legal.retrieval import hybrid_search
+from app.legal.retrieval import hybrid_search, index_status
 from app.schemas.legal import LegalSearchRequest, LegalSearchResponse
 from app.services.statute_map import lookup_code_map
 
 router = APIRouter(prefix="/legal", tags=["legal"])
+
+
+@router.get("/retrieval-status")
+async def retrieval_status(user: CurrentUser, db: DbSession) -> dict:
+    """Public-law corpus diagnostics only; never organization document counts."""
+    return await index_status(db)
 
 
 @router.post("/search", response_model=LegalSearchResponse)

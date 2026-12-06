@@ -13,7 +13,7 @@ from app.api.deps import CurrentUser, DbSession
 from app.models.matter import CaseExhibit, CaseIssue, CaseParty, CaseShare, CaseTimelineEvent
 from app.models.research import UploadedDocument
 from app.models.user import User
-from app.services.case_access import require_case_access
+from app.services.case_access import filter_documents_async, grant_from_case, require_case_access
 from app.services.matter_intel import ask_matter, build_issue_brief
 
 router = APIRouter(prefix="/cases", tags=["matter"])
@@ -126,10 +126,11 @@ def _exhibit_out(x: CaseExhibit) -> dict:
     }
 
 
-async def _rollup_docs(db, case_id: UUID) -> tuple[list[UploadedDocument], dict]:
+async def _rollup_docs(db, case_id: UUID, grant) -> tuple[list[UploadedDocument], dict]:
     docs = (
         await db.execute(select(UploadedDocument).where(UploadedDocument.case_id == case_id))
     ).scalars().all()
+    docs = await filter_documents_async(db, case_id, list(docs), grant) if grant else []
     provisions: list[dict] = []
     articles: list[dict] = []
     next_steps: list[str] = []
@@ -163,20 +164,22 @@ async def _matter_block(db, case, grant=None, question: str | None = None) -> st
     from app.services.crypto_at_rest import plain_document_text
     from app.services.vault_rag import format_rag_block, retrieve_matter_chunks
 
+    if grant is None:
+        return "No authorized document context is available."
+    header = f"CASE: {case.title}\nJurisdiction: {case.jurisdiction or 'India'}\n"
+    if not grant.folder_id:
+        header += f"Summary: {case.summary or 'n/a'}\nStrategy: {case.strategy or 'n/a'}\n"
     if question:
         chunks = await retrieve_matter_chunks(
             db, case_id=case.id, question=question, grant=grant, top_k=10
         )
         if chunks:
-            header = (
-                f"CASE: {case.title}\nJurisdiction: {case.jurisdiction or 'India'}\n"
-                f"Summary: {case.summary or 'n/a'}\nStrategy: {case.strategy or 'n/a'}\n\n"
-                f"RETRIEVED EVIDENCE CHUNKS:\n{format_rag_block(chunks)}"
-            )
-            return header
+            return header + f"\nRETRIEVED EVIDENCE CHUNKS:\n{format_rag_block(chunks)}"
 
-    docs, _ = await _rollup_docs(db, case.id)
-    docs = await filter_documents_async(db, case.id, docs, grant)
+    docs, _ = await _rollup_docs(db, case.id, grant)
+    fallback_note = "No keyword matches; the following is bounded authorized context, not semantic retrieval.\n" if question else ""
+    if grant.folder_id:
+        return header + fallback_note + "\n".join(f"### {d.filename}\n{plain_document_text(d)[:3000]}" for d in docs)[:24000]
     parties = (
         await db.execute(select(CaseParty).where(CaseParty.case_id == case.id))
     ).scalars().all()
@@ -196,6 +199,7 @@ async def _matter_block(db, case, grant=None, question: str | None = None) -> st
         )
     ).scalars().all()
     lines = [
+        fallback_note,
         f"CASE: {case.title}",
         f"Jurisdiction: {case.jurisdiction or 'India'}",
         f"Summary: {case.summary or 'n/a'}",
@@ -316,7 +320,7 @@ async def issue_brief(case_id: UUID, issue_id: UUID, user: CurrentUser, db: DbSe
     jurisdiction = case.jurisdiction
     summary = case.summary
     strategy = case.strategy
-    _, rollup = await _rollup_docs(db, case_id)
+    _, rollup = await _rollup_docs(db, case_id, grant_from_case(case))
     # Detach ORM work before long LLM await
     await db.commit()
     result = await build_issue_brief(
@@ -612,7 +616,7 @@ async def ask_case(case_id: UUID, body: AskIn, user: CurrentUser, db: DbSession)
     case = await require_case_access(db, user.id, case_id, min_role="viewer")
     grant = await get_access_grant(db, user.id, case_id)
     block = await _matter_block(db, case, grant=grant, question=body.question.strip())
-    _, rollup = await _rollup_docs(db, case_id)
+    _, rollup = await _rollup_docs(db, case_id, grant)
     sources = []
     for p in rollup.get("provisions") or []:
         if isinstance(p, dict) and p.get("ref"):
