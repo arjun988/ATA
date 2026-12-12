@@ -13,4 +13,12 @@
 .meta { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
 .fields { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
 .saved { font-size: 12px; color: rgb(var(--muted)); margin-block: 12px; }
+.reviewHeader { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; align-items: center; }
+.reviewCard { border: 1px solid rgb(var(--border)); border-radius: 5px; padding: 18px; margin-block: 14px; min-width: 0; overflow-wrap: anywhere; }
+.reviewCard summary { cursor: pointer; font-weight: 600; }
+.reviewCard h4 { font-weight: 600; margin-block: 12px; }
+.reviewFindings { margin-block: 16px; }
+.reviewNotes { list-style: disc; padding-left: 22px; margin-block: 12px; }
+.comparison { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+@media (max-width: 850px) { .comparison { grid-template-columns: 1fr; } .reviewCard { padding: 12px; } }
 @media (max-width: 850px) { .grid, .fields { grid-template-columns: 1fr; } .row { flex-wrap: wrap; } .list { padding: 16px; } .editor { padding: 14px !important; } }
