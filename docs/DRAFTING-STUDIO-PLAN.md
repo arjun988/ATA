@@ -9,10 +9,10 @@ The supplied product roadmap (Drafting Studio on pages 4–5) calls for dictated
 | Phase | Deliverable | Status |
 | --- | --- | --- |
 | **1 — Foundation** | Firm-owned versioned templates with explicit publication; private matter-linked drafts; immutable saved revisions; permissions, API/client contracts, additive storage | Implemented; behavioral validation deferred |
-| **2A — Templates and basic editor** | Visible template management/publication, published-template selection, matter picker, private draft editing, explicit saves and archive/restore | Implemented; build/deployment recorded in 2A handoff |
-| **2B — Drafting workflow** | Existing dictation integration; revision browsing/recovery; stronger unsaved-work handling; reviewed export using existing document utilities | Next |
-| **3 — Assisted drafting and review** | Explicit provider opt-in; firm-style draft suggestions separate from authored text; source-linked citation checks with unverified labels; reviewed IPC/CrPC/Evidence Act mapping suggestions | Pending |
-| **4 — Word add-in and final validation** | Word task pane using the same authenticated backend; explicit insertion/replacement of selected text; host/document compatibility; final isolated backend/UI/export/provider-controlled tests and handoff | Pending |
+| **2A — Templates and basic editor** | Visible template management/publication, published-template selection, matter picker, private draft editing, explicit saves and archive/restore | Implemented and active locally; final production build passed; behavioral tests deferred |
+| **2B — Drafting workflow** | Dictation review buffer; revision browsing/restoration; private autosave/conflict comparison; reviewed saved working-copy downloads using existing document utilities | Implemented and active locally; production build passed; behavioral acceptance deferred |
+| **3 — Assisted drafting and review** | Explicit provider opt-in; firm-style draft suggestions separate from authored text; source-linked citation checks with unverified labels; reviewed IPC/CrPC/Evidence Act mapping suggestions | Implemented and active locally; production build passed; AI disabled; behavioral validation deferred; see [handoff](DRAFTING-STUDIO-3-HANDOFF.md) |
+| **4 — Word add-in and final validation** | Word task pane using the same authenticated backend; explicit insertion/replacement of selected text; host/document compatibility; final isolated backend/UI/export/provider-controlled tests and handoff | Implemented and active locally; 156 backend and 10 bridge tests passed, selected browser checks and synthetic restore passed; real Word-host acceptance pending; see [handoff](DRAFTING-STUDIO-4-HANDOFF.md) |
 
 Four major phases do not mean four guaranteed sessions. The user split Phase 2 into **2A and 2B** at 32% remaining usage. Phase 4 may likewise split into Word integration and final acceptance. Leave a runnable checkpoint rather than starting a large unfinished change near the limit.
 
@@ -31,7 +31,9 @@ Working drafts belong to their author and one matter. Whole-matter editors may c
 
 Creating from a template retains a snapshot of the selected published revision. Subsequent template changes or archiving do not erase the author's working copy. There is no executable template language; plain text/Markdown and style instructions remain data. Generated text will require separate review/apply controls. A matched citation or mapping is not a guarantee of correct legal reasoning, temporal applicability, or a complete filing.
 
-## Final-phase validation backlog
+## Final-phase validation scope and remaining acceptance
+
+Updated **12 December 2026**: controlled final validation now covers the earlier phases; their deferred-test labels above describe their original checkpoints. The [Phase 4 handoff](DRAFTING-STUDIO-4-HANDOFF.md) records exact results and limits. The list below is the original validation scope, not a claim that every scenario was exercised. Real Word-host acceptance, broader device/accessibility/dictation coverage, live provider evaluation, and recovery including original files/keys remain outstanding.
 
 - Organization/private-draft isolation, admin boundaries, inactive/unverified users, folder-only shares, and access revocation while requests are running.
 - Publish/archive/restore; unpublished edits staying hidden; stale template selection; retained snapshots; account and matter deletion behavior.
