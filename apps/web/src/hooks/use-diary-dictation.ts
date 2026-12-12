@@ -48,7 +48,7 @@ export function useDiaryDictation({ enabled, language, onText }: {
   const start = useCallback(() => {
     if (!enabled || recognition.current) return;
     const Recognition = getSpeechRecognition();
-    if (!Recognition) { setError("Dictation is unavailable in this browser. You can still type your debrief."); return; }
+    if (!Recognition) { setError("Dictation is unavailable in this browser. You can still type your text."); return; }
     setError(""); setInterim(""); pending.current = "";
     const current = new Recognition();
     const seen = new Set<number>();
@@ -82,7 +82,7 @@ export function useDiaryDictation({ enabled, language, onText }: {
       const messages: Record<string, string> = {
         "not-allowed": "Microphone permission was denied. Allow it in your browser settings, or type instead.",
         "service-not-allowed": "Speech recognition is blocked by this browser or its settings.",
-        "audio-capture": "No microphone is available. Connect one or type your debrief.",
+        "audio-capture": "No microphone is available. Connect one or type your text.",
         "network": "Speech recognition lost its connection. Captured text has been kept; you can retry.",
         "no-speech": "No speech was detected. You can try again or type instead.",
       };
@@ -91,7 +91,7 @@ export function useDiaryDictation({ enabled, language, onText }: {
     };
     current.onend = finish;
     try { setListening(true); current.start(); }
-    catch { finish(); setError("Could not start the microphone. You can still type your debrief."); }
+    catch { finish(); setError("Could not start the microphone. You can still type your text."); }
   }, [enabled, language]);
 
   return { supported, listening, stopping, interim, error, start, stop };
