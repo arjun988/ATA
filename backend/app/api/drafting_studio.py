@@ -3,11 +3,14 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from sqlalchemy import func, select
+from starlette.concurrency import run_in_threadpool
 
 from app.api.deps import CurrentUser, DbSession, enforce_rate_limit
 from app.models.drafting_studio import StudioDraft, StudioDraftRevision, StudioTemplate, StudioTemplateRevision
-from app.schemas.drafting_studio import DraftCreate, DraftSave, TemplateArchive, TemplateCreate, TemplatePublish, TemplateSave
+from app.schemas.drafting_studio import DraftCreate, DraftSave, DraftExport, TemplateArchive, TemplateCreate, TemplatePublish, TemplateSave
 from app.services import drafting_studio as studio
+from app.services import studio_assistance
+from app.schemas.drafting_studio import DraftReview, DraftSuggest
 
 
 def no_store(response: Response):
@@ -15,6 +18,22 @@ def no_store(response: Response):
 
 
 router = APIRouter(prefix="/studio", tags=["drafting studio"], dependencies=[Depends(enforce_rate_limit), Depends(no_store)])
+
+
+@router.get("/assistance/status")
+async def assistance_status(user: CurrentUser, db: DbSession):
+    await studio.lock_actor(db, user)
+    return {"generation_available": studio_assistance.available(), "local_review_available": True}
+
+
+@router.post("/matters/{case_id}/drafts/{draft_id}/review")
+async def review_draft(case_id: UUID, draft_id: UUID, body: DraftReview, user: CurrentUser, db: DbSession):
+    return await studio_assistance.review(db, user, case_id, draft_id, body)
+
+
+@router.post("/matters/{case_id}/drafts/{draft_id}/suggest")
+async def suggest_draft(case_id: UUID, draft_id: UUID, body: DraftSuggest, user: CurrentUser, db: DbSession):
+    return await studio_assistance.suggest(db, user, case_id, draft_id, body)
 
 
 @router.get("/templates")
@@ -144,3 +163,37 @@ async def get_draft_revision(case_id: UUID, draft_id: UUID, number: int, user: C
     await studio.draft_revision(db, row, number)
     studio.audit(db, user, "draft_revision_read", row.id)
     return await studio.draft_out(db, row, number=number)
+
+
+@router.post("/matters/{case_id}/drafts/{draft_id}/working-copy")
+async def export_working_copy(case_id: UUID, draft_id: UUID, body: DraftExport, user: CurrentUser, db: DbSession):
+    """Author-only saved snapshot download; not an approved outbound work product."""
+    row = await studio.draft(db, user, case_id, draft_id)
+    studio.check_version(row, body.version)
+    if not body.acknowledge_review:
+        raise HTTPException(422, "Review the saved revision and acknowledge that this is an unapproved working copy")
+    revision = await studio.draft_revision(db, row, row.version)
+    snapshot = studio.decode(revision.payload)
+    content = snapshot["content"]
+    meta = ["PRIVATE WORKING COPY — not approved for filing or sending. Citations have not been verified.",
+        f"Draft {row.id} · saved revision {revision.number}", f"Saved: {revision.created_at.isoformat()}"]
+    if snapshot["template"]:
+        origin = snapshot["template"]
+        meta.append(f"Template: {origin['content']['name']} · revision {origin['revision']}")
+    if body.format == "docx":
+        if content["body_markdown"].count("\n") > 5000:
+            raise HTTPException(422, "This draft has too many paragraphs for Word export. Download Markdown instead.")
+        from app.services.export_docs import build_docx_bytes
+        try:
+            data = await run_in_threadpool(build_docx_bytes, title=content["title"],
+                body_markdown=content["body_markdown"], citations=[], meta_lines=meta)
+        except ValueError as exc:
+            raise HTTPException(422, "Some characters cannot be represented in Word. Download Markdown or revise the text.") from exc
+        media, extension = "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "docx"
+    else:
+        data = (f"# {content['title']}\n\n" + "\n".join(meta) + "\n\n" + content["body_markdown"]).encode("utf-8")
+        media, extension = "text/markdown; charset=utf-8", "md"
+    studio.audit(db, user, "working_copy_downloaded", row.id)
+    return Response(content=data, media_type=media, headers={"Cache-Control": "no-store",
+        "X-Content-Type-Options": "nosniff",
+        "Content-Disposition": f'attachment; filename="ata-working-copy-{row.id}-v{revision.number}.{extension}"'})

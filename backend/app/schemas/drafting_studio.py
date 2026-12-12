@@ -1,5 +1,6 @@
 """Manual drafting contracts; no executable templates or automatic provider calls."""
 from uuid import UUID
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
@@ -64,3 +65,30 @@ class DraftSave(StrictBody):
     version: int = Field(ge=1)
     content: DraftContent
     archived: bool = False
+
+
+class DraftExport(StrictBody):
+    version: int = Field(ge=1)
+    format: Literal["docx", "markdown"] = "docx"
+    acknowledge_review: bool
+
+
+class StudioSource(StrictBody):
+    version_id: UUID
+    start: int = Field(ge=0, le=2000000)
+    end: int = Field(gt=0, le=2000000)
+
+    @model_validator(mode="after")
+    def bounded_range(self):
+        if not 0 < self.end - self.start <= 2000:
+            raise ValueError("Select a source excerpt of at most 2,000 characters")
+        return self
+
+
+class DraftReview(StrictBody):
+    version: int = Field(ge=1)
+    sources: list[StudioSource] = Field(default_factory=list, max_length=6)
+
+
+class DraftSuggest(DraftReview):
+    acknowledge_provider: bool = False
