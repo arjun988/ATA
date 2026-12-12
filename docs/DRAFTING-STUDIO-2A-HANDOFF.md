@@ -1,5 +1,7 @@
 # Drafting Studio 2A — templates and basic editor
 
+Historical checkpoint. [Phase 2B](DRAFTING-STUDIO-2B-HANDOFF.md) subsequently implements dictation review, revision restoration, draft autosave/conflict comparison, and private working-copy download. Pending-feature statements below describe 2A delivery.
+
 Updated **6 December 2026**, branch **`backend-global`**. Phase 2 was split at the user's request to keep the remaining session bounded:
 
 - **2A:** template management, published-template selection, private draft list and basic editing.
@@ -30,7 +32,9 @@ This slice uses the existing Phase 1 `/api/studio` contracts. **No backend or sc
 
 ## Validation status
 
-TypeScript checking passed before the production build. Functional/browser tests remain deferred to Phase 4 at the user's request. The final build/deployment outcome is recorded below when completed. Prior Vault's 137 tests do not validate Studio. No synthetic or real draft/template records were created during this slice.
+TypeScript checking passed. The **final production Docker build passed**, including compilation, lint/type checks, and generation of the `/studio` page. The final editor submit guards are included in that image. It was activated locally at **http://localhost:3000/studio**; Next.js reported ready and the API reported application startup complete. PostgreSQL, Redis, and Mailpit were healthy after Docker was restarted. No schema change was needed.
+
+Functional/browser tests remain deferred to Phase 4 at the user's request. These build/startup checks are not UI acceptance. Prior Vault's 137 tests do not validate Studio. No synthetic or real draft/template records were created during this slice. The earlier usage-limit interruption prevented one build attempt from executing; the resumed build/deployment completed successfully.
 
 ## Remaining work
 
