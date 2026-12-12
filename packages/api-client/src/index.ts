@@ -1,6 +1,9 @@
 import type {
+  ReviewDeskSummary, ReviewDeskSession, ReviewDeskCreate, ReviewDeskSave, ReviewDeskSourceCandidate,
+  ReviewDeskSourcePreview, ReviewDeskSourceAttach, ReviewDeskSource, ReviewDeskRevisionPage, ReviewDeskSourceSummary,
   StudioTemplate, StudioTemplateContent, StudioTemplateSummary, StudioTemplateCreate, StudioTemplateSave,
   StudioDraft, StudioDraftSummary, StudioDraftCreate, StudioDraftSave, StudioRevisionPage,
+  StudioReviewRequest, StudioReview, StudioSuggestion,
   VaultCollection, VaultCollectionCreate, VaultMember, VaultDocument, VaultPage,
   VaultPublicationPreview, VaultPublicationCreate, VaultVersion, VaultVersionContent,
   VaultMemberCandidate, VaultSource,
@@ -38,6 +41,53 @@ export type ApiClientOptions = {
 
 export class AtaApiClient {
   constructor(private opts: ApiClientOptions) {}
+
+  reviewDeskSessions(caseId: string, offset = 0, limit = 30, includeArchived = false) {
+    return this.request<{ items: ReviewDeskSummary[]; total: number }>(
+      `/api/review-desk/matters/${encodeURIComponent(caseId)}/reviews?offset=${offset}&limit=${limit}&include_archived=${includeArchived}`);
+  }
+  reviewDeskSession(caseId: string, id: string) {
+    return this.request<ReviewDeskSession>(`/api/review-desk/matters/${encodeURIComponent(caseId)}/reviews/${encodeURIComponent(id)}`);
+  }
+  createReviewDeskSession(caseId: string, body: ReviewDeskCreate) {
+    return this.request<ReviewDeskSession>(`/api/review-desk/matters/${encodeURIComponent(caseId)}/reviews`, {
+      method: "POST", body: JSON.stringify(body),
+    });
+  }
+  saveReviewDeskSession(caseId: string, id: string, body: ReviewDeskSave) {
+    return this.request<ReviewDeskSession>(`/api/review-desk/matters/${encodeURIComponent(caseId)}/reviews/${encodeURIComponent(id)}`, {
+      method: "PUT", body: JSON.stringify(body),
+    });
+  }
+  reviewDeskRevisions(caseId: string, id: string, offset = 0, limit = 30) {
+    return this.request<ReviewDeskRevisionPage>(
+      `/api/review-desk/matters/${encodeURIComponent(caseId)}/reviews/${encodeURIComponent(id)}/revisions?offset=${offset}&limit=${limit}`);
+  }
+  reviewDeskRevision(caseId: string, id: string, number: number) {
+    return this.request<ReviewDeskSession>(
+      `/api/review-desk/matters/${encodeURIComponent(caseId)}/reviews/${encodeURIComponent(id)}/revisions/${number}`);
+  }
+  reviewDeskSourceCandidates(caseId: string, offset = 0, limit = 30) {
+    return this.request<{ items: ReviewDeskSourceCandidate[]; has_more: boolean }>(
+      `/api/review-desk/matters/${encodeURIComponent(caseId)}/sources?offset=${offset}&limit=${limit}`);
+  }
+  previewReviewDeskSource(caseId: string, sourceId: string) {
+    return this.request<ReviewDeskSourcePreview>(
+      `/api/review-desk/matters/${encodeURIComponent(caseId)}/sources/${encodeURIComponent(sourceId)}/preview`, { method: "POST" });
+  }
+  attachReviewDeskSource(caseId: string, id: string, body: ReviewDeskSourceAttach) {
+    return this.request<ReviewDeskSession>(`/api/review-desk/matters/${encodeURIComponent(caseId)}/reviews/${encodeURIComponent(id)}/sources`, {
+      method: "POST", body: JSON.stringify(body),
+    });
+  }
+  reviewDeskSource(caseId: string, id: string, sourceId: string) {
+    return this.request<ReviewDeskSource>(
+      `/api/review-desk/matters/${encodeURIComponent(caseId)}/reviews/${encodeURIComponent(id)}/sources/${encodeURIComponent(sourceId)}`);
+  }
+  reviewDeskSources(caseId: string, id: string, offset = 0, limit = 20) {
+    return this.request<{ items: ReviewDeskSourceSummary[]; has_more: boolean }>(
+      `/api/review-desk/matters/${encodeURIComponent(caseId)}/reviews/${encodeURIComponent(id)}/sources?offset=${offset}&limit=${limit}`);
+  }
 
   private async request<T>(path: string, init: RequestInit = {}): Promise<T> {
     const headers = new Headers(init.headers);
@@ -104,10 +154,32 @@ export class AtaApiClient {
     return this.request<StudioDraft>(`/api/studio/matters/${encodeURIComponent(caseId)}/drafts/${encodeURIComponent(id)}/revisions/${number}`);
   }
 
+  async studioWorkingCopy(caseId: string, id: string, body: { version: number; format: "docx" | "markdown"; acknowledge_review: boolean }) {
+    const headers = new Headers({ "Content-Type": "application/json" });
+    const token = this.opts.getAccessToken?.();
+    if (token) headers.set("Authorization", `Bearer ${token}`);
+    const res = await fetch(`${this.opts.baseUrl}/api/studio/matters/${encodeURIComponent(caseId)}/drafts/${encodeURIComponent(id)}/working-copy`, { method: "POST", headers, body: JSON.stringify(body), cache: "no-store" });
+    if (res.status === 401) this.opts.onUnauthorized?.();
+    if (!res.ok) {
+      const error = await res.json().catch(() => ({ detail: "Working copy could not be downloaded" }));
+      throw new Error(typeof error.detail === "string" ? error.detail : JSON.stringify(error.detail));
+    }
+    return res.blob();
+  }
+
   vaultCollections(offset = 0, limit = 50, includeArchived = false) {
     return this.request<VaultPage<VaultCollection>>(`/api/vault/collections?offset=${offset}&limit=${limit}&include_archived=${includeArchived}`);
   }
 
+  studioAssistanceStatus() {
+    return this.request<{ generation_available: boolean; local_review_available: boolean }>("/api/studio/assistance/status", { cache: "no-store" });
+  }
+  reviewStudioDraft(caseId: string, id: string, body: StudioReviewRequest) {
+    return this.request<StudioReview>(`/api/studio/matters/${encodeURIComponent(caseId)}/drafts/${encodeURIComponent(id)}/review`, { method: "POST", body: JSON.stringify(body), cache: "no-store" });
+  }
+  suggestStudioDraft(caseId: string, id: string, body: StudioReviewRequest & { acknowledge_provider: boolean }) {
+    return this.request<StudioSuggestion>(`/api/studio/matters/${encodeURIComponent(caseId)}/drafts/${encodeURIComponent(id)}/suggest`, { method: "POST", body: JSON.stringify(body), cache: "no-store" });
+  }
   vaultSearchStatus() { return this.request<VaultSearchStatus>("/api/vault/search/status"); }
 
   answerVault(body: VaultAnswerRequest, signal?: AbortSignal) {

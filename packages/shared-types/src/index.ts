@@ -541,3 +541,54 @@ export type StudioDraftCreate = { id: string; content: StudioDraftContent; templ
 export type StudioDraftSave = { request_id: string; version: number; content: StudioDraftContent; archived: boolean };
 export type StudioRevisionSummary = { revision: number; created_at: string; author_id?: string | null };
 export type StudioRevisionPage = { items: StudioRevisionSummary[]; has_more: boolean };
+export type StudioSourceRef = { version_id: string; start: number; end: number };
+export type StudioReviewRequest = { version: number; sources: StudioSourceRef[] };
+export type StudioEvidenceSource = VaultSearchSource & { source_id: string; before: string; after: string };
+export type StudioReviewFinding = { text: string; status: "text_match" | "unverified"; source_ids: string[] };
+export type StudioCodeCandidate = {
+  text: string; start: number; end: number; old_ref: string; new_ref: string;
+  notes: string; source_url: string; status: "unverified_catalog_candidate";
+};
+export type StudioTextReview = {
+  anchors: Array<StudioReviewFinding & { start: number; end: number }>;
+  quotations: StudioReviewFinding[]; mappings: StudioCodeCandidate[]; partial: boolean; notice: string;
+};
+export type StudioReview = StudioTextReview & { version: number; sources: StudioEvidenceSource[] };
+export type StudioSuggestion = {
+  version: number;
+  suggestion: { body_markdown: string; notes: string[]; evidence: Array<{ source_id: string; quote: string }> };
+  sources: StudioEvidenceSource[]; review: StudioTextReview; notice: string;
+};
+
+// Review Desk foundation: manual questions and explicit retained matter sources.
+export type ReviewDeskQuestion = {
+  id: string; label: string; prompt: string; answer_type: "text" | "yes_no" | "date" | "amount";
+};
+export type ReviewDeskContent = { title: string; purpose: string; questions: ReviewDeskQuestion[] };
+export type ReviewDeskSummary = {
+  id: string; case_id: string; author_id: string; version: number; revision: number;
+  archived: boolean; created_at: string; saved_at: string; title: string;
+  source_count: number; question_count: number;
+};
+export type ReviewDeskSession = Omit<ReviewDeskSummary, "title"> & {
+  content: ReviewDeskContent; source_ids: string[]; revision_archived: boolean;
+};
+export type ReviewDeskCreate = { id: string; content: ReviewDeskContent };
+export type ReviewDeskSave = { request_id: string; version: number; content: ReviewDeskContent; archived: boolean };
+export type ReviewDeskSourceCandidate = {
+  id: string; filename: string; content_type: string; version: number; created_at: string;
+};
+export type ReviewDeskSourceSnapshot = {
+  source_document_id: string; source_version: number; filename: string; content_type: string;
+  extracted_text: string; reference_basis: "extracted_text_characters"; page_locations_available: false;
+};
+export type ReviewDeskSourcePreview = { snapshot: ReviewDeskSourceSnapshot; source_token: string; notice: string };
+export type ReviewDeskSourceAttach = {
+  request_id: string; version: number; source_document_id: string; source_token: string; acknowledge_retention: boolean;
+};
+export type ReviewDeskSource = { id: string; created_at: string; snapshot: ReviewDeskSourceSnapshot; notice: string };
+export type ReviewDeskSourceSummary = {
+  id: string; filename: string; source_document_id: string; source_version: number;
+  character_count: number; created_at: string;
+};
+export type ReviewDeskRevisionPage = { items: Array<{ revision: number; created_at: string }>; has_more: boolean };
