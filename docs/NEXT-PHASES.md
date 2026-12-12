@@ -1,34 +1,27 @@
-# Next work — Drafting Studio
+# Next work — Review Desk
 
-Updated **6 December 2026**, branch `backend-global`.
+Updated **12 December 2026**, branch **`backend-global`**.
 
 ## Current checkpoint
 
-**Latest: Phase 2A implemented; next is 2B.** The user split Phase 2 at 32% remaining usage. Read [DRAFTING-STUDIO-2A-HANDOFF.md](DRAFTING-STUDIO-2A-HANDOFF.md): `/studio` now provides template management, published-template selection, and private matter draft editing. **2B** covers dictation, revision history/recovery, stronger unsaved-work handling, and export. Migration remains 018; behavioral tests stay deferred to Phase 4. Phase 1 notes below describe the underlying foundation.
+**Phase 2A is implemented:** the visible workspace at `/review-desk` adds private review creation, questions/brief editing, retained document preview/attachment/reading, history and archive/restore. One read-only source-summary endpoint was added; schema remains **019**. TypeScript, Python/API import and production build checks passed. See the [2A handoff](REVIEW-DESK-2A-HANDOFF.md) for local activation and coverage limits. Behavioral tests remain deferred to the final phase.
 
-The underlying **Phase 1** provides backend templates, explicit firm publication, private matter drafts, immutable revisions, and typed client contracts. Its historical delivery is recorded in [DRAFTING-STUDIO-1-HANDOFF.md](DRAFTING-STUDIO-1-HANDOFF.md); Phase 2A now supplies the first Studio UI.
+The underlying [Phase 1 foundation](REVIEW-DESK-1-HANDOFF.md) retains immutable private revisions and source copies. Migration 019 was applied after `.local/backups/ata-before-review-019-20261212.dump`.
 
-Migration **018** applied after `.local/backups/ata-before-drafting-018-20261206.dump`. Python syntax and TypeScript checks passed; API startup completed. Behavioral tests are deferred until the final phase. Earlier Vault tests do not validate Studio.
+## Next: Phase 2B
 
-## Four phases
+Add the document/question grid and manual answer cells, then deliberate upload preparation with page-aware extraction and local OCR readiness. Preserve stable question/source identifiers and manual-vs-generated provenance. Existing retained snapshots have no page locations; do not infer PDF pages from extracted text. Any new persistence requires an additive migration and a retained backup first.
 
-1. **Foundation — implemented:** storage, permissions, template publication, private drafts/revisions, API/client contracts.
-2. **Drafting workspace — split:** 2A template management/basic editing is implemented; 2B dictation, revision recovery, and reviewed export is next.
-3. **Assisted drafting and review:** firm-style suggestions, explicit apply, citation review with unverified labels, old-to-new code suggestions.
-4. **Word add-in and final validation:** Word task pane, authenticated access, explicit document writes, then deferred backend/UI/export/host acceptance and handoff.
+Phase 3 covers bounded cited answer runs; Phase 4 evidence/chronology; Phase 5 exports and final controlled validation. See the [five-phase plan](REVIEW-DESK-PLAN.md). Split larger work at runnable checkpoints if needed. Formal risk-report formatting and precedent comparison remain later roadmap scope.
 
-See [DRAFTING-STUDIO-PLAN.md](DRAFTING-STUDIO-PLAN.md) for scope, existing components, and acceptance backlog. Split larger phases into smaller checkpoints if usage is tight. Four phases are not a guarantee of four sessions or a particular five-hour allowance.
+## Earlier product status
 
-## Earlier Vault status
-
-All five planned Vault slices are implemented. Final controlled validation passed 137 backend tests, production builds, selected browser workflows, and a synthetic database-only restore. Exact coverage: [VAULT-2B-HANDOFF.md](VAULT-2B-HANDOFF.md). Semantic search and AI synthesis remain disabled. The [controlled pilot checklist](VAULT-PILOT-CHECKLIST.md) remains separate acceptance work; it does not block the user's explicit request to start Studio.
+Cockpit's seven checkpoints and Vault's five slices are implemented within their documented scopes. Court tracking is deliberately manual. Studio's four implementation phases and controlled validation are complete; real Word-host acceptance still requires certificate/sideload setup and host testing. See [DRAFTING-STUDIO-4-HANDOFF.md](DRAFTING-STUDIO-4-HANDOFF.md). That remaining acceptance does not cancel the user's explicit authorization to start Review Desk. Previous test counts do not validate the new feature.
 
 ## Preserve these boundaries
 
-Stay on `backend-global` and preserve uncommitted work. Organization super admins manage only their own organization; administrative status does not unlock private matters, collections, or Studio drafts. Keep Cockpit APIs, retained publications, private drafts, and restrained UI. Back up before schema changes.
-
-Reuse existing Draft/Analysis, dictation, export, research, and code-map components where appropriate; do not silently overwrite existing work products. Word integration remains in Studio scope. Langflow is optional and uninstalled. Paid provider traffic, bulk firm indexing, and external messages need an explicitly agreed scope.
+Stay on `backend-global`; preserve all uncommitted work. Organization super admins manage only their own organization and do not bypass private matter/review access. Review Desk sessions are author-private; only whole-matter editors may mutate them, and current whole-matter viewers may read their own retained work. Source copies require explicit retention acknowledgment. No automatic Vault publication, Studio import, provider calls or outbound messages. Back up before schema changes. Langflow remains optional and uninstalled.
 
 ## Resume prompt
 
-> Continue A.T.A. on backend-global. Read docs/TEAM-HANDOFF.md, docs/DRAFTING-STUDIO-PLAN.md, and docs/DRAFTING-STUDIO-2A-HANDOFF.md. Start 2B: dictation, revision history/recovery, stronger unsaved-work handling, and reviewed export. Preserve the new /studio workspace, existing Draft/Analysis tools, permissions, and pending changes. Keep providers disabled and behavioral tests deferred until Phase 4, with syntax/type/build checks at each checkpoint. Update the handoff with actual work and limits.
+> Continue A.T.A. on backend-global. Read docs/TEAM-HANDOFF.md, docs/REVIEW-DESK-PLAN.md and docs/REVIEW-DESK-2A-HANDOFF.md. Review Desk Phase 2A implements the visible private review workspace; schema remains 019. Start 2B: grid/manual cells and page-aware document preparation, including deliberate uploads and OCR readiness. Preserve pending work, organization/matter/author access, immutable snapshots, explicit retention, stable question/source IDs and retry/version semantics. Do not fabricate page citations or add silent provider traffic. Keep behavioral tests for the final phase, with appropriate syntax/type/build checks per slice. Studio Word-host acceptance remains separate.

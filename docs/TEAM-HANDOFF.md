@@ -1,12 +1,18 @@
 # A.T.A. — latest team handoff and product summary
 
-Updated: **6 December 2026**. Branch: **`backend-global`**.
+Updated: **12 December 2026**. Branch: **`backend-global`**.
+
+**Team presentation:** [Five-page overview of Cockpit, Firm Vault, and Drafting Studio](../output/pdf/ATA-three-feature-team-overview.pdf), updated 6 December 2026 through Studio 2B. Covers purpose, users, current capabilities, workflows, and future plans. Rebuild with `docs/generate-three-feature-overview.py`.
 
 This file combines the current engineering handoff with a Markdown product summary. The [detailed implementation handoff](cockpit-handoff.md) contains historical checkpoints, API contracts, and acceptance scenarios. The [two-page PDF](../output/pdf/ATA-product-summary.pdf) remains the earlier Cockpit snapshot; this Markdown includes the newer Firm Vault delivery.
 
 ## Latest engineering handoff
 
-**Latest: Drafting Studio 2A is implemented.** Phase 2 was split into **2A (template management/basic editor)** and **2B (dictation, revision recovery, export)**. The `/studio` workspace now exposes organization templates and author-private matter drafting. See [DRAFTING-STUDIO-2A-HANDOFF.md](DRAFTING-STUDIO-2A-HANDOFF.md) for deployment/check status and limits. No new migration; schema remains 018. Behavioral tests are still deferred to Phase 4. **Next: 2B.**
+**Latest: Review Desk Phase 2A is implemented and active locally at `/review-desk`.** It adds private review navigation, question/brief editing, explicit saves, retained document preview/attachment/reading, revision history and archive/restore. One read-only retained-source summary endpoint was added; schema remains **019**. TypeScript, Python/API import and production build checks passed; web/API startup completed. Details and remaining acceptance are in [REVIEW-DESK-2A-HANDOFF.md](REVIEW-DESK-2A-HANDOFF.md). Behavioral tests remain deferred. **Next: 2B — grid/manual cells and page-aware document preparation.** Earlier checkpoint paragraphs below are historical.
+
+**Current: Review Desk Phase 1 is implemented and installed**, following the user's authorization to start it in phases. It adds author-private matter review sessions, bounded questions, immutable revisions and explicitly retained document snapshots. Migration **019** applied after `.local/backups/ata-before-review-019-20261212.dump`; sampled existing counts were unchanged. Python/API import and client/web TypeScript checks passed; behavioral tests are deferred to the final phase. **No Review Desk screen yet. Next: Phase 2A, the visible review workspace.** Read [REVIEW-DESK-PLAN.md](REVIEW-DESK-PLAN.md) and [REVIEW-DESK-1-HANDOFF.md](REVIEW-DESK-1-HANDOFF.md). The Studio status below remains its latest checkpoint; actual Word-host acceptance is still pending.
+
+**Latest: Drafting Studio Phase 4 implementation and controlled validation are complete, and the web image is active locally.** The Word pane adds authenticated private-draft preview, explicit target preview/insertion/replacement and selected-text import into a new private draft. **156 backend tests and 10 Word bridge tests passed**, along with selected synthetic browser workflows, production build and a database-only restore/decryption check. **Next: real Word-host acceptance**, requiring the local certificate and sideload setup; this has not been performed. See [DRAFTING-STUDIO-4-HANDOFF.md](DRAFTING-STUDIO-4-HANDOFF.md) and [Word setup](WORD-ADDIN-SETUP.md). AI suggestions remain disabled; schema remains 018. The linked five-page PDF remains the historical presentation snapshot through 2B.
 
 The underlying [Studio Phase 1](DRAFTING-STUDIO-1-HANDOFF.md) added organization-owned templates, explicit publication, author-private matter drafts, and saved revisions. Migration **018** applied after backup; syntax and TypeScript checks passed. Phase 2A now adds its first UI. Existing Draft/Analysis routes remain unchanged. The Vault results below are historical and do not validate Studio.
 
@@ -35,6 +41,13 @@ The prior [Vault 0 checkpoint](VAULT-0-HANDOFF.md) removed hash-based pseudo-emb
 | Vault 2B | Quoted-source answers, optional citation-checked synthesis, final regression coverage, and pilot preparation |
 | Drafting Studio 1 | Backend template publication, private matter drafts, immutable saved revisions, permissions, and client contracts; no UI yet; behavioral tests deferred |
 | Drafting Studio 2A | Visible template management, published-template preview, matter selection, private draft editor, explicit saves, archive/restore; behavioral tests deferred |
+| Drafting Studio 2B | Reviewed dictation insertion, revision restoration, autosave/conflict comparison, private saved working-copy download; behavioral tests deferred |
+| Drafting Studio 3 | Explicit Vault evidence selection, local citation/code review, opt-in suggestions with separate review/apply/save; behavioral tests deferred |
+| Drafting Studio 4 | Word pane, restricted authenticated proxy, explicit document operations and new-draft import; controlled final validation passed; real Word-host acceptance pending |
+| Review Desk 1 | Private matter reviews, question definitions, retained source snapshots, immutable revisions and API/client contracts; UI and behavioral validation pending |
+| Review Desk 2A | Visible private workspace, question editor, document preview/retention/reader, history and archive/restore; behavioral validation deferred |
+
+Deferred-test labels in the earlier Studio rows describe their delivery dates. Phase 4 provides the current controlled validation for those phases; see its handoff for coverage limits.
 
 The user explicitly selected manual court tracking because no authorized court-data API is available. The original roadmap's automatic court tracker is **not implemented**. Completing these local checkpoints does not establish production readiness or completion of the broader product roadmap.
 
@@ -42,8 +55,8 @@ The user explicitly selected manual court tracking because no authorized court-d
 
 - Workspace: `C:\Users\Aashwin\Desktop\ATA`.
 - Stay on `backend-global`. Current pending work includes Vault 0/1A/1B/2A/2B backend/client/UI changes, regression tests, and documentation. Preserve pending work and inspect Git status at each resume. No commit or push was performed during this checkpoint.
-- Latest applied database migration: **`018_drafting_studio.py`**. This adds four empty Studio tables without changing existing work products or Vault data.
-- Latest pre-migration backup: `.local/backups/ata-before-drafting-018-20261206.dump`. Its archive directory was readable; restore was not exercised. Backups are ignored local files, not a team backup distribution mechanism.
+- Latest applied database migration: **`019_review_desk.py`**. This adds three empty Review Desk tables without rewriting existing work products, Studio or Vault data.
+- Latest pre-migration backup: `.local/backups/ata-before-review-019-20261212.dump`. Its archive directory was readable; restore was not exercised. Backups are ignored local files, not a team backup distribution mechanism.
 - The Vault 2B production web build passed, including bundled type/lint checks, and was activated locally at `/vault`. Final validation passed 137 backend tests and selected synthetic browser publication/answer/source-reader workflows. A disposable database restore matched all five Vault tables and migration 017; the main database, original files, and key-recovery process were not restored. See the 2B handoff for bounded coverage.
 - Local app: `http://localhost:3000`; API: `http://localhost:8000`; Mailpit: `http://localhost:8025`.
 - Compose project: `ata`, using root `docker-compose.yml`. PostgreSQL host port is `55490`; Redis host port is `56379`. Internal service ports remain unchanged. Preserve existing volumes and unrelated containers; never use `down -v`.
@@ -81,7 +94,7 @@ Main Phase 7 files:
 
 ### Open work and constraints
 
-1. Vault final validation is in [VAULT-2B-HANDOFF.md](VAULT-2B-HANDOFF.md); historical results remain in [REGRESSION-REPORT.md](REGRESSION-REPORT.md). Studio 1 and 2A are implemented with behavioral tests deferred; continue **2B** using [DRAFTING-STUDIO-2A-HANDOFF.md](DRAFTING-STUDIO-2A-HANDOFF.md). User acceptance and pilot gaps remain separate.
+1. Vault final validation is in [VAULT-2B-HANDOFF.md](VAULT-2B-HANDOFF.md); historical results remain in [REGRESSION-REPORT.md](REGRESSION-REPORT.md). Studio 1/2A/2B/3 are implemented with behavioral tests deferred; continue **Phase 4** using [DRAFTING-STUDIO-3-HANDOFF.md](DRAFTING-STUDIO-3-HANDOFF.md). User acceptance and pilot gaps remain separate.
 2. Automatic court synchronization needs authorized provider access and a documented API contract. Do not bypass CAPTCHA or access controls, or present portal links/manual entries as a live feed.
 3. Client-email approval does not send messages. Task notifications, Outlook/Gmail delivery, WhatsApp, billing exports, and calendar integrations are separate work.
 4. Vault 0 replaced the missing SDK/pseudo-vector path with an opt-in REST adapter and explicit profile matching. Existing untagged vectors are retained but excluded. Live provider quality and deliberate reindex activation remain outstanding; do not silently mix embedding spaces.
@@ -144,12 +157,12 @@ These are future work, not currently enabled or scheduled.
 
 ### Beyond the Cockpit
 
-**Drafting Studio is now underway:** Phase 1 adds its backend foundation and 2A adds template management/private draft editing. Next are 2B's dictation, history/recovery and export; Phase 3's assisted drafting/citation/code review; and Phase 4's Word add-in/final acceptance. Studio is not yet feature-complete.
+**Drafting Studio's four implementation phases are delivered:** foundation, template/private draft workspace, dictation/recovery/export, selected Vault evidence and opt-in reviewed suggestions, plus the Word pane. Controlled final validation passed; actual Word-host acceptance remains the Phase 4 gate before a Word pilot. AI suggestions remain disabled locally. Future clause-library, redlining and dedicated translation work is outside this delivery.
 
 **Firm Vault** now has collections, reviewed publication, a library UI, permission-filtered search, source-backed answers, and final controlled validation. Semantic indexing and AI synthesis remain explicit opt-ins and disabled locally. Published copies survive source deletion until withdrawn; search is bounded and can be incomplete. Citation checks verify quotations, not the correctness of every interpretation. The wider roadmap proposes **Drafting Studio**, **Review Desk**, and a **Hearing Prep Simulator**. Outlook/Gmail delivery, billing exports, consent-based meeting capture, and enterprise readiness remain separate work.
 
 ### Delivery status
 
-Implemented locally on `backend-global`. Final Vault validation passed 137 backend tests, production builds, selected synthetic browser workflows, and a database-only restore rehearsal. Earlier Cockpit acceptance included local Mailpit verification. Full user acceptance, live provider quality, production hosting, provider contracts, security review, and operational recovery remain separate. Provider output requires human review. The regression report distinguishes current checks from historical results.
+Implemented locally on `backend-global`. Latest Studio validation passed 156 backend tests, 10 controlled Word bridge tests, a production build, selected synthetic browser workflows and a database-only restore/decryption rehearsal. Earlier Cockpit acceptance included local Mailpit verification. Real Word-host acceptance, full user acceptance, live provider quality, production hosting, provider contracts, security review and complete operational recovery remain separate. Provider output requires human review. The regression report distinguishes current checks from historical results.
 
 Keep this file and the detailed handoff current. Markdown pagination depends on the viewer; the linked two-page PDF is an earlier Cockpit snapshot and has not been regenerated for Vault 2B.

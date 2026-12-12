@@ -1,8 +1,32 @@
-# Regression checkpoints — latest 6 December 2026
+# Regression checkpoints — latest 12 December 2026
+
+## Review Desk Phase 2A — workspace checks; behavioral validation deferred
+
+The visible workspace and one additive read-only source-summary route are implemented. Web TypeScript and Python syntax/API import checks passed (11 Review Desk routes). Production build passed, including bundled lint/type checks and all 20 routes; the web image was activated locally and web/API startup completed. Schema stays 019. See [Phase 2A handoff](REVIEW-DESK-2A-HANDOFF.md). No behavioral/browser/authenticated-write/OCR/provider tests were performed for this slice under the user's preference to defer them until the final phase.
+
+## Review Desk Phase 1 — installation checks, behavioral validation deferred
+
+Private review/session/source foundation is implemented. Python syntax and API import passed (10 routes); client and web TypeScript checks passed. Migration 019 applied after retaining a readable pre-migration backup. Sampled existing counts stayed at 2 users, 1 matter, 0 uploads, 0 Studio drafts and 0 Vault documents; three new tables are empty. API reload completed. No behavioral tests, authenticated writes, browser review workflow, provider calls or restore exercise were run for Review Desk. Earlier Studio results below do not validate it. See [Phase 1 handoff](REVIEW-DESK-1-HANDOFF.md).
+
+## Drafting Studio Phase 4 — controlled final validation
+
+**156 backend tests passed** on 6 December, including 19 Studio cases, with no failures/skips. Tests used an isolated synthetic database and controlled/blocked provider/email transports. **10 Word bridge tests passed** against a host double. The production web build passed. Selected synthetic browser workflows passed on 7 December: private draft autosave, citation review, history/restoration, Word-pane proxy login/draft preview, unsupported-host guards and sign-out. Actual Word writes were not exercised.
+
+On 12 December the restored synthetic database matched migration 018 and all four Studio tables (1 template, 1 template revision, 1 draft, 3 draft revisions); restored revision decryption passed. The Phase 4 web image was activated locally and both web/API reported successful startup. Studio/pane/manifest route checks returned 200, unauthenticated identity 401 and non-allowlisted proxy route 404. Manifest XML parsing and tracked diff whitespace checks passed. No full-suite rerun was needed for the documentation/activation completion.
+
+See [DRAFTING-STUDIO-4-HANDOFF.md](DRAFTING-STUDIO-4-HANDOFF.md) for exact coverage and limitations. Real Word-host/certificate/sideload acceptance, broad device/dictation/accessibility testing, live provider quality and complete disaster recovery remain pending. The database restore was synthetic and did not test original-file or key recovery. Earlier deferred-test statements below are historical.
+
+## Drafting Studio Phase 3 — functional tests deferred
+
+Selected Vault evidence, local citation/code-candidate review, opt-in AI suggestions and separate review/apply/save controls are implemented. Python syntax and TypeScript checks passed. Final production build/activation status is in [DRAFTING-STUDIO-3-HANDOFF.md](DRAFTING-STUDIO-3-HANDOFF.md). No functional/browser/API-write/provider/microphone/export-fidelity exercise was run. AI assistance remains disabled by default; schema remains 018. Earlier results below do not validate Phase 3 behavior.
+
+## Drafting Studio 2B — tests deferred
+
+Dictation review, revision restoration, autosave/conflict comparison, and an author-only saved working-copy download route were added. Python syntax and TypeScript checking passed; final production build/deployment status is in [DRAFTING-STUDIO-2B-HANDOFF.md](DRAFTING-STUDIO-2B-HANDOFF.md). No functional/browser/microphone/export-fidelity exercises or live provider calls were performed. These remain Phase 4 acceptance work. No migration in 2B.
 
 ## Drafting Studio Phase 1 — tests deferred
 
-**Phase 2A update:** the visible `/studio` workspace was added with template management and basic private drafting. TypeScript checking passed; final build/deployment status is in [DRAFTING-STUDIO-2A-HANDOFF.md](DRAFTING-STUDIO-2A-HANDOFF.md). No behavioral/browser tests or template/draft write exercises were run; these remain deferred to Phase 4. No new migration in 2A.
+**Phase 2A update:** the visible `/studio` workspace was added with template management and basic private drafting. TypeScript and the final production build passed; the image was activated locally and web/API startup completed. Details: [DRAFTING-STUDIO-2A-HANDOFF.md](DRAFTING-STUDIO-2A-HANDOFF.md). No behavioral/browser tests or template/draft write exercises were run; these remain deferred to Phase 4. No new migration in 2A.
 
 The user authorized starting Drafting Studio after Vault. Migration 018 applied after backup; Python syntax compilation, TypeScript checking, and API startup passed. **No Studio behavioral tests or browser/API write exercises were run.** The prior 137-test result below does not validate Studio or migration 018. Final-phase backlog: [DRAFTING-STUDIO-PLAN.md](DRAFTING-STUDIO-PLAN.md).
 

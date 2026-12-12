@@ -4,7 +4,11 @@ For the team-readable current checkpoint and product overview in one Markdown fi
 
 ## Resume here — current handoff
 
-**Latest Studio checkpoint:** [Phase 2A](DRAFTING-STUDIO-2A-HANDOFF.md) adds the visible `/studio` template/private-draft workspace without a new migration. Phase 2 is now split: **2B — dictation, history/recovery, export — is next**. Functional tests remain deferred to Phase 4. Earlier checkpoints below are historical.
+**Latest Review Desk checkpoint:** [Phase 2A](REVIEW-DESK-2A-HANDOFF.md) implements the visible private review workspace, questions, retained source preview/reader and saved history at `/review-desk`. Schema stays 019; behavioral tests remain deferred. See its handoff for build/activation status. **Next: Phase 2B — grid/manual cells and page-aware document preparation.** Earlier “next 2A” notes describe prior checkpoints.
+
+**Current Review Desk checkpoint (12 December):** the user authorized starting the next product in phases. [Phase 1](REVIEW-DESK-1-HANDOFF.md) implements private review sessions, question definitions, retained source snapshots, immutable revisions and client contracts. Migration **019** applied after a backup; syntax/import and client/web TypeScript checks passed. Behavioral testing is deferred; the visible UI is next in **2A**. Use [REVIEW-DESK-PLAN.md](REVIEW-DESK-PLAN.md). Studio's real Word-host acceptance remains pending independently.
+
+**Latest Studio checkpoint (12 December):** [Phase 4](DRAFTING-STUDIO-4-HANDOFF.md) adds the Word pane and explicit document operations. Implementation and controlled validation are complete: 156 backend tests, 10 bridge tests, production build, selected synthetic browser checks and restore/decryption passed. The new web image is active locally; schema remains 018 and AI suggestions remain disabled. **Next: real Word-host acceptance**, after the documented certificate/sideload setup. Earlier checkpoints below are historical.
 
 **Current Studio checkpoint (6 December):** [Drafting Studio Phase 1](DRAFTING-STUDIO-1-HANDOFF.md) is implemented as backend/storage/contracts, with migration **018** applied after `.local/backups/ata-before-drafting-018-20261206.dump`. Syntax and TypeScript checks passed; behavioral tests are deferred to Studio Phase 4. Next is **Phase 2 — usable drafting workspace**. See [DRAFTING-STUDIO-PLAN.md](DRAFTING-STUDIO-PLAN.md) for all four phases. Earlier Vault/Cockpit results below do not validate Studio.
 
@@ -402,4 +406,8 @@ User acceptance, not run by Codex: set up a profile; record a next hearing and a
 
 ## Next task
 
-**Manual Phase 7, Vault 0/1A/1B/2A/2B, and Drafting Studio Phase 1 are implemented within their documented scopes.** Next: **Studio Phase 2 — the drafting workspace**, using [DRAFTING-STUDIO-1-HANDOFF.md](DRAFTING-STUDIO-1-HANDOFF.md). Studio has only syntax/type/installation checks so far; behavioral tests are deferred. Prior Vault validation passed 137 tests. Automatic court integration, live provider evaluation, and production acceptance remain separate.
+**Latest next task: Review Desk Phase 2B.** Phase 2A is implemented; read [REVIEW-DESK-2A-HANDOFF.md](REVIEW-DESK-2A-HANDOFF.md) and [REVIEW-DESK-PLAN.md](REVIEW-DESK-PLAN.md). The following next-task notes are historical.
+
+**Current next task: Review Desk Phase 2A**, under the user's subsequent authorization. Phase 1 is installed with migration 019; use [REVIEW-DESK-1-HANDOFF.md](REVIEW-DESK-1-HANDOFF.md). The following paragraph records the earlier Studio next-step checkpoint.
+
+**Manual Phase 7, all five Vault slices, and all four Drafting Studio implementation phases are delivered within their documented scopes.** Next: **real Word-host acceptance**, using [DRAFTING-STUDIO-4-HANDOFF.md](DRAFTING-STUDIO-4-HANDOFF.md) and [Word setup](WORD-ADDIN-SETUP.md). Latest controlled validation passed 156 backend and 10 Word bridge tests, selected browser workflows and synthetic restore/decryption. Automatic court integration, live provider evaluation, controlled pilot and production acceptance remain separate.
