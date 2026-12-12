@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<OfficeApp xmlns="http://schemas.microsoft.com/office/appforoffice/1.1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:type="TaskPaneApp">
+  <Id>2a8c73dd-7901-4d05-a792-6e53271d57d0</Id>
+  <Version>1.0.0.0</Version>
+  <ProviderName>A.T.A.</ProviderName>
+  <DefaultLocale>en-US</DefaultLocale>
+  <DisplayName DefaultValue="A.T.A. Drafting Studio"/>
+  <Description DefaultValue="Review a private matter draft and explicitly insert wording into Word."/>
+  <SupportUrl DefaultValue="https://localhost:3443/word-addin/taskpane.html"/>
+  <AppDomains><AppDomain>https://localhost:3443</AppDomain></AppDomains>
+  <Hosts><Host Name="Document"/></Hosts>
+  <Requirements><Sets DefaultMinVersion="1.3"><Set Name="WordApi" MinVersion="1.3"/></Sets></Requirements>
+  <DefaultSettings><SourceLocation DefaultValue="https://localhost:3443/word-addin/taskpane.html"/></DefaultSettings>
+  <Permissions>ReadWriteDocument</Permissions>
+</OfficeApp>
