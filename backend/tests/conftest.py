@@ -15,6 +15,7 @@ def isolate_external_services(monkeypatch):
     monkeypatch.setattr(settings, "embedding_provider", "disabled")
     monkeypatch.setattr(settings, "vault_semantic_search_enabled", False)
     monkeypatch.setattr(settings, "vault_answers_enabled", False)
+    monkeypatch.setattr(settings, "studio_assistance_enabled", False)
 
     async def forbidden_transport(*args, **kwargs):
         raise AssertionError("Real HTTP transport is disabled in tests; use ASGITransport or MockTransport.")

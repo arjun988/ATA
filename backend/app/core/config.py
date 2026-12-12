@@ -44,6 +44,7 @@ class Settings(BaseSettings):
     embedding_timeout_seconds: float = Field(default=10, gt=0, le=60)
     vault_semantic_search_enabled: bool = False
     vault_answers_enabled: bool = False
+    studio_assistance_enabled: bool = False
 
     speech_stt_provider: str = "web_speech"
     speech_tts_provider: str = "browser"
