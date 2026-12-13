@@ -19,7 +19,7 @@ MAX_REVIEW_CHARS = 2_000_000
 RETENTION_NOTICE = (
     "This creates a retained private text copy in this review. Deleting the original upload "
     "does not delete that copy. Whole-matter access is still required. References use extracted "
-    "text character offsets, not verified page numbers. No AI processing occurs."
+    "text character offsets; page references are present only when explicitly recorded during extraction. No AI processing occurs."
 )
 
 
@@ -154,9 +154,13 @@ async def snapshot(db, actor, case_id, source_id):
         raise HTTPException(422, "No extracted text is available. OCR/extraction is needed before adding this source.")
     if len(text) > MAX_SOURCE_CHARS:
         raise HTTPException(422, "Source exceeds the 200,000 character limit; it has not been truncated or attached")
+    prepared = decode(doc.analysis["review_preparation"]) if (doc.analysis or {}).get("review_preparation") else None
+    if prepared and prepared.get("extracted_text") != text:
+        raise HTTPException(409, "Prepared text changed; page references cannot be reused")
     return {"source_document_id": str(doc.id), "source_version": doc.version,
         "filename": doc.filename, "content_type": doc.content_type, "extracted_text": text,
-        "reference_basis": "extracted_text_characters", "page_locations_available": False}
+        "reference_basis": "extracted_text_characters", "page_locations_available": bool(prepared and prepared.get("page_locations_available")),
+        **({"pages": prepared["pages"], "extraction": prepared["extraction"]} if prepared else {})}
 
 
 async def preview(db, actor, case_id, source_id):
