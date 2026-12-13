@@ -7,6 +7,9 @@ import { api } from "@/lib/api";
 import { ErrorNotice, message, Modal, useLeaveWarning } from "@/components/vault/vault-common";
 import { ReviewSources } from "./review-sources";
 import { ReviewHistory, SavedQuestions } from "./review-history";
+import { AnswerGrid } from "./review-grid";
+import { ReviewRuns } from "./review-runs";
+import { ReviewEvidenceBoard } from "./review-evidence";
 import common from "@/components/vault/vault.module.css";
 import styles from "./review.module.css";
 
@@ -17,7 +20,7 @@ export function ReviewEditor({ initial, canEdit, onClose, onChanged }: {
   initial: ReviewDeskSession; canEdit: boolean; onClose: () => void; onChanged: () => void;
 }) {
   const [saved, setSaved] = useState(initial), [content, setContent] = useState(initial.content);
-  const [tab, setTab] = useState<"questions" | "documents" | "history">("questions");
+  const [tab, setTab] = useState<"questions" | "documents" | "answers" | "runs" | "evidence" | "history">("questions");
   const [busy, setBusy] = useState(false), [error, setError] = useState(""), [notice, setNotice] = useState("");
   const [latest, setLatest] = useState<ReviewDeskSession | null>(null);
   const lock = useRef(false), attempt = useRef({ key: "", id: "" });
@@ -56,8 +59,8 @@ export function ReviewEditor({ initial, canEdit, onClose, onChanged }: {
   }
   return <Modal title="Your private review" onClose={close} busy={busy} wide>
     <div className={styles.metrics}><span className={common.badge}>Saved revision {saved.version}</span><span className={common.badge}>{saved.source_count} retained documents</span><span className={common.badge}>{saved.archived ? "Archived" : canEdit ? "Only you" : "Read-only access"}</span></div>
-    <p className={common.muted}>Define your questions and assemble the relevant documents. Answer generation and the review grid will be added in the next phases.</p>
-    <nav className={styles.tabs} aria-label="Review sections">{(["questions", "documents", "history"] as const).map((name) => <button type="button" key={name} aria-pressed={tab === name} disabled={busy} onClick={() => setTab(name)}>{name === "questions" ? "Questions & brief" : name === "documents" ? "Documents" : "Saved history"}</button>)}</nav>
+    <p className={common.muted}>Define your questions, assemble documents and record manual answers with source excerpts. No answer generation runs automatically.</p>
+    <nav className={styles.tabs} aria-label="Review sections">{(["questions", "documents", "answers", "runs", "evidence", "history"] as const).map((name) => <button type="button" key={name} aria-pressed={tab === name} disabled={busy} onClick={() => setTab(name)}>{name === "questions" ? "Questions & brief" : name === "documents" ? "Documents" : name === "answers" ? "Answer grid" : name === "runs" ? "Evidence runs" : name === "evidence" ? "Evidence & chronology" : "Saved history"}</button>)}</nav>
     <ErrorNotice error={error} />
     {error && <button className={common.textButton} disabled={busy} onClick={() => void compare()}>Compare with the latest saved review</button>}
     {latest && <div className={common.notice}><h3>Latest saved revision {latest.version}{latest.archived ? " · Archived" : ""}</h3><SavedQuestions content={latest.content} /><p>Your editor text is still available. Keeping it uses this latest revision as the basis for a separate explicit save; current documents are retained.</p><div className={common.actions}>
@@ -81,6 +84,9 @@ export function ReviewEditor({ initial, canEdit, onClose, onChanged }: {
       </section>)}
     </div>}
     {tab === "documents" && <ReviewSources key={saved.version} saved={saved} canEdit={editable} dirty={dirty} busy={busy} run={run} />}
+    {tab === "runs" && <ReviewRuns key={saved.version} saved={saved} canEdit={editable && !busy && !dirty} canCancel={canEdit && !busy} />}
+    {tab === "evidence" && <ReviewEvidenceBoard key={saved.version} saved={saved} canEdit={editable && !busy && !dirty} />}
+    {tab === "answers" && <>{dirty && <p className={common.notice}>Save your question changes before editing answers. This grid shows the saved questions.</p>}<AnswerGrid key={saved.version} saved={saved} canEdit={editable && !busy && !dirty} onSaved={(row) => { setSaved(row); setContent(row.content); setError(""); setLatest(null); setNotice("Manual answer saved in a new revision."); onChanged(); }} /></>}
     {tab === "history" && <ReviewHistory key={saved.version} saved={saved} disabled={busy} canRestore={editable} onUse={(value, number) => { if (!dirty || window.confirm("Replace your unsaved questions with this earlier revision?")) { setContent(value); setTab("questions"); setNotice(`Questions from revision ${number} loaded for review. Current documents stay attached. Save explicitly to keep these questions as a new revision.`); } }} />}
     <div className={styles.footer}><p className={common.muted} role="status">{busy ? "Working…" : notice || (dirty ? "Unsaved questions · save explicitly" : "No unsaved changes")}</p><div className={common.actions}>
       <button className={common.primary} disabled={busy || !editable || !dirty || !valid} onClick={() => save()}>Save review</button>

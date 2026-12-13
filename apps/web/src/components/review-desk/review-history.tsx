@@ -5,6 +5,7 @@ import type { ReviewDeskContent, ReviewDeskSession } from "@ata/shared-types";
 import { api } from "@/lib/api";
 import { ErrorNotice, useResource } from "@/components/vault/vault-common";
 import { RetainedReader } from "./review-sources";
+import { AnswerGrid } from "./review-grid";
 import common from "@/components/vault/vault.module.css";
 import styles from "./review.module.css";
 
@@ -31,6 +32,7 @@ export function ReviewHistory({ saved, disabled, canRestore, onUse }: {
       {canRestore && <button className={`${common.button} mt-3`} disabled={disabled || detail.loading} onClick={() => onUse(active.content, active.revision)}>Use these questions in the editor</button>}
       {!!active.source_ids.length && <label className={`${common.field} mt-5`}>Read a document retained in this revision<select className={common.select} value={sourceId} disabled={disabled} onChange={(e) => setSourceId(e.target.value)}><option value="">Select a retained document</option>{active.source_ids.map((id, index) => <option key={id} value={id}>Retained document {index + 1}</option>)}</select></label>}
       {sourceId && active.source_ids.includes(sourceId) && <RetainedReader key={sourceId} caseId={saved.case_id} reviewId={saved.id} sourceId={sourceId} />}
+      <details className={common.section}><summary>Read answers at this revision</summary><AnswerGrid key={active.revision} saved={saved} revision={active.revision} /></details>
     </>}</>}
   </section>;
 }
