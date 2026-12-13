@@ -57,3 +57,21 @@ class ReviewSource(Base):
     character_count: Mapped[int] = mapped_column(Integer)
     payload: Mapped[str] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class ReviewCellRevision(Base):
+    __tablename__ = "review_cell_revisions"
+    __table_args__ = (
+        ForeignKeyConstraint(["session_id", "organization_id"], ["review_sessions.id", "review_sessions.organization_id"], ondelete="CASCADE"),
+        UniqueConstraint("session_id", "source_id", "question_id", "review_version", name="uq_review_cell_revision"),
+        CheckConstraint("review_version >= 1", name="ck_review_cell_version"),
+        Index("ix_review_cell_lookup", "session_id", "source_id", "question_id", "review_version"),
+    )
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True)
+    session_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True))
+    organization_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True))
+    source_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("review_sources.id", ondelete="CASCADE"))
+    question_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True))
+    review_version: Mapped[int] = mapped_column(Integer)
+    payload: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
