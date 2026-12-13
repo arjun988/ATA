@@ -580,7 +580,9 @@ export type ReviewDeskSourceCandidate = {
 };
 export type ReviewDeskSourceSnapshot = {
   source_document_id: string; source_version: number; filename: string; content_type: string;
-  extracted_text: string; reference_basis: "extracted_text_characters"; page_locations_available: false;
+  extracted_text: string; reference_basis: "extracted_text_characters"; page_locations_available: boolean;
+  pages?: Array<{ number: number; start: number; end: number; method: string; state: "text" | "needs_review" }>;
+  extraction?: { engine: string; ocr_language: string | null; needs_review_pages: number[] };
 };
 export type ReviewDeskSourcePreview = { snapshot: ReviewDeskSourceSnapshot; source_token: string; notice: string };
 export type ReviewDeskSourceAttach = {
@@ -592,3 +594,82 @@ export type ReviewDeskSourceSummary = {
   character_count: number; created_at: string;
 };
 export type ReviewDeskRevisionPage = { items: Array<{ revision: number; created_at: string }>; has_more: boolean };
+export type ReviewCellCitation = { start: number; end: number; quote: string; pages?: number[] };
+export type ReviewCellStatus = "answered" | "not_found" | "not_applicable" | "unanswered";
+export type ReviewCellSave = {
+  request_id: string; version: number; status: ReviewCellStatus; answer: string; notes: string;
+  citations: Array<Omit<ReviewCellCitation, "pages">>; acknowledge_review: boolean;
+};
+export type ReviewCell = {
+  id: string; source_id: string; question_id: string; review_version: number; created_at: string;
+  origin: "manual"; status: ReviewCellStatus; answer: string; notes: string; citations: ReviewCellCitation[];
+  question: ReviewDeskQuestion; stale: boolean;
+};
+export type ReviewGrid = {
+  version: number; revision: number; questions: ReviewDeskQuestion[];
+  sources: Array<{ id: string; filename: string }>; cells: ReviewCell[]; total_sources: number;
+};
+export type ReviewPreparationStatus = {
+  pdf_text_available: boolean; ocr_available: boolean; ocr_languages: string[];
+  max_bytes: number; max_pages: number; max_ocr_pages: number;
+};
+
+export type ReviewRunSummary = {
+  id: string; mode: "evidence" | "generated"; review_version: number; state: "queued" | "running" | "prepared" | "failed" | "blocked" | "cancelled";
+  total: number; done: number; failed: number; retry_of_id: string | null; error_code: string | null;
+  created_at: string; updated_at: string; scope_changed: boolean; notice: string;
+};
+export type ReviewRun = ReviewRunSummary & {
+  scope: { engine: "keyword_evidence_v1" | "cited_answer_v1"; model?: string; questions: ReviewDeskQuestion[]; sources: Array<{ id: string; filename: string; fingerprint: string }> };
+};
+export type ReviewRunCreate = { id: string; version: number; source_ids: string[]; question_ids: string[]; acknowledge_scope: boolean;
+  mode?: "evidence" | "generated"; acknowledge_provider?: boolean; provider_model?: string };
+export type ReviewGenerationStatus = { enabled: boolean; available: boolean; model: string; max_source_characters_per_pair: number; notice: string };
+export type ReviewGeneratedResult = {
+  kind: "generated"; status: "answered" | "partial" | "insufficient" | "unverified";
+  claims: Array<{ text: string; citations: Array<ReviewCellCitation & { id: string }> }>;
+  coverage: { full_retained_text: boolean; source_characters: number; sent_characters: number; needs_review_pages: number[]; page_locations_available: boolean };
+  interpretation_verified: false; reason: string | null;
+};
+export type ReviewDecisionSave = { id: string; version: number; decision_version: number; status: "accepted" | "rejected" | "needs_review";
+  answer: string; notes: string; citation_ids: string[]; acknowledge_review: boolean };
+export type ReviewDecision = Pick<ReviewDecisionSave, "id" | "status" | "answer" | "notes" | "citation_ids"> & {
+  number: number; review_version: number; created_at: string; citations: Array<ReviewCellCitation & { id: string }>;
+};
+export type ReviewRunItem = {
+  id: string; source_id: string; question_id: string; state: "queued" | "processing" | "prepared" | "failed"; error_code: string | null;
+  question_changed?: boolean; decision?: ReviewDecision | null;
+  result: { kind?: "evidence"; status: "keyword_candidates" | "no_keyword_matches"; tokens: string[]; citations: ReviewCellCitation[];
+    page_locations_available: boolean; needs_review_pages: number[] } | ReviewGeneratedResult | null;
+};
+export type ReviewRunDetail = ReviewRun & { items: ReviewRunItem[]; has_more: boolean };
+
+export type ReviewEvidenceContent = {
+  kind: "statement" | "event" | "discrepancy" | "gap"; status: "candidate" | "confirmed" | "dismissed";
+  title: string; detail: string; topic: string; date_text: string; event_date: string | null;
+  date_precision: "exact" | "approximate" | "unknown"; notes: string;
+};
+export type ReviewEvidenceCitation = ReviewCellCitation & { source_id: string; filename?: string; source_fingerprint?: string };
+export type ReviewEvidenceLink = { entry_id: string; revision: number; title?: string; kind?: string; status?: string; detail?: string };
+export type ReviewEvidenceCandidate = {
+  key: string; check: string; content: ReviewEvidenceContent; citations: ReviewEvidenceCitation[]; links: ReviewEvidenceLink[]; source_ids: string[];
+};
+export type ReviewEvidence = {
+  id: string; version: number; revision: number; review_version: number; created_at: string; saved_at: string;
+  content: ReviewEvidenceContent; citations: ReviewEvidenceCitation[]; links: ReviewEvidenceLink[];
+  source_refs: Array<{ id: string; filename: string; fingerprint: string }>; linked_changed?: boolean;
+  origin: { kind: "manual" | "local_candidate"; candidate?: ReviewEvidenceCandidate };
+};
+export type ReviewEvidenceBody = {
+  version: number; content: ReviewEvidenceContent; citations: Array<{ source_id: string; start: number; end: number; quote: string }>;
+  source_ids: string[]; links: Array<{ entry_id: string; revision: number }>; acknowledge_review: boolean;
+};
+export type ReviewEvidenceCreate = ReviewEvidenceBody & { id: string; candidate_key?: string; candidate_source_ids?: string[] };
+export type ReviewEvidenceSave = ReviewEvidenceBody & { request_id: string; entry_version: number };
+export type ReviewEvidencePage = {
+  items: ReviewEvidence[]; total: number; total_records: number; version: number;
+  counts: { candidate: number; confirmed: number; dismissed: number };
+};
+export type ReviewEvidenceScan = {
+  items: ReviewEvidenceCandidate[]; version: number; source_ids: string[]; limited: boolean; notice: string;
+};

@@ -1,4 +1,7 @@
 import type {
+  ReviewGrid, ReviewCellSave, ReviewPreparationStatus, ReviewRunSummary, ReviewRun, ReviewRunCreate, ReviewRunDetail,
+  ReviewGenerationStatus, ReviewDecision, ReviewDecisionSave,
+  ReviewEvidence, ReviewEvidenceContent, ReviewEvidencePage, ReviewEvidenceCreate, ReviewEvidenceSave, ReviewEvidenceScan,
   ReviewDeskSummary, ReviewDeskSession, ReviewDeskCreate, ReviewDeskSave, ReviewDeskSourceCandidate,
   ReviewDeskSourcePreview, ReviewDeskSourceAttach, ReviewDeskSource, ReviewDeskRevisionPage, ReviewDeskSourceSummary,
   StudioTemplate, StudioTemplateContent, StudioTemplateSummary, StudioTemplateCreate, StudioTemplateSave,
@@ -41,6 +44,66 @@ export type ApiClientOptions = {
 
 export class AtaApiClient {
   constructor(private opts: ApiClientOptions) {}
+
+  reviewEvidence(caseId: string, id: string, options: { kind?: ReviewEvidenceContent["kind"]; state?: ReviewEvidenceContent["status"]; chronology?: boolean; offset?: number } = {}) {
+    const query = new URLSearchParams({ offset: String(options.offset || 0), limit: "20" });
+    if (options.kind) query.set("kind", options.kind);
+    if (options.state) query.set("state", options.state);
+    if (options.chronology) query.set("chronology", "true");
+    return this.request<ReviewEvidencePage>(`/api/review-desk/matters/${encodeURIComponent(caseId)}/reviews/${encodeURIComponent(id)}/evidence?${query}`);
+  }
+  createReviewEvidence(caseId: string, id: string, body: ReviewEvidenceCreate) {
+    return this.request<ReviewEvidence>(`/api/review-desk/matters/${encodeURIComponent(caseId)}/reviews/${encodeURIComponent(id)}/evidence`, { method: "POST", body: JSON.stringify(body) });
+  }
+  saveReviewEvidence(caseId: string, id: string, entryId: string, body: ReviewEvidenceSave) {
+    return this.request<ReviewEvidence>(`/api/review-desk/matters/${encodeURIComponent(caseId)}/reviews/${encodeURIComponent(id)}/evidence/${encodeURIComponent(entryId)}`, { method: "PUT", body: JSON.stringify(body) });
+  }
+  reviewEvidenceEntry(caseId: string, id: string, entryId: string) {
+    return this.request<ReviewEvidence>(`/api/review-desk/matters/${encodeURIComponent(caseId)}/reviews/${encodeURIComponent(id)}/evidence/${encodeURIComponent(entryId)}`);
+  }
+  reviewEvidenceHistory(caseId: string, id: string, entryId: string, offset = 0) {
+    return this.request<{ items: ReviewEvidence[]; has_more: boolean }>(`/api/review-desk/matters/${encodeURIComponent(caseId)}/reviews/${encodeURIComponent(id)}/evidence/${encodeURIComponent(entryId)}/revisions?offset=${offset}&limit=10`);
+  }
+  scanReviewEvidence(caseId: string, id: string, body: { version: number; source_ids: string[] }) {
+    return this.request<ReviewEvidenceScan>(`/api/review-desk/matters/${encodeURIComponent(caseId)}/reviews/${encodeURIComponent(id)}/evidence-checks`, { method: "POST", body: JSON.stringify(body) });
+  }
+
+  reviewDeskGenerationStatus() {
+    return this.request<ReviewGenerationStatus>("/api/review-desk/generation/status");
+  }
+  saveReviewDecision(caseId: string, id: string, jobId: string, itemId: string, body: ReviewDecisionSave) {
+    return this.request<ReviewDecision>(`/api/review-desk/matters/${encodeURIComponent(caseId)}/reviews/${encodeURIComponent(id)}/runs/${encodeURIComponent(jobId)}/items/${encodeURIComponent(itemId)}/decisions`, { method: "POST", body: JSON.stringify(body) });
+  }
+  reviewDecisionHistory(caseId: string, id: string, jobId: string, itemId: string, offset = 0) {
+    return this.request<{ items: ReviewDecision[]; has_more: boolean }>(`/api/review-desk/matters/${encodeURIComponent(caseId)}/reviews/${encodeURIComponent(id)}/runs/${encodeURIComponent(jobId)}/items/${encodeURIComponent(itemId)}/decisions?offset=${offset}&limit=10`);
+  }
+
+  reviewDeskRuns(caseId: string, id: string, offset = 0) {
+    return this.request<{ items: ReviewRunSummary[]; has_more: boolean }>(`/api/review-desk/matters/${encodeURIComponent(caseId)}/reviews/${encodeURIComponent(id)}/runs?offset=${offset}&limit=20`);
+  }
+  createReviewDeskRun(caseId: string, id: string, body: ReviewRunCreate) {
+    return this.request<ReviewRun>(`/api/review-desk/matters/${encodeURIComponent(caseId)}/reviews/${encodeURIComponent(id)}/runs`, { method: "POST", body: JSON.stringify(body) });
+  }
+  reviewDeskRun(caseId: string, id: string, jobId: string, offset = 0) {
+    return this.request<ReviewRunDetail>(`/api/review-desk/matters/${encodeURIComponent(caseId)}/reviews/${encodeURIComponent(id)}/runs/${encodeURIComponent(jobId)}?offset=${offset}&limit=10`);
+  }
+  cancelReviewDeskRun(caseId: string, id: string, jobId: string) {
+    return this.request<ReviewRun>(`/api/review-desk/matters/${encodeURIComponent(caseId)}/reviews/${encodeURIComponent(id)}/runs/${encodeURIComponent(jobId)}/cancel`, { method: "POST" });
+  }
+  retryReviewDeskRun(caseId: string, id: string, jobId: string, body: { id: string; acknowledge_scope: boolean; acknowledge_provider?: boolean; provider_model?: string }) {
+    return this.request<ReviewRun>(`/api/review-desk/matters/${encodeURIComponent(caseId)}/reviews/${encodeURIComponent(id)}/runs/${encodeURIComponent(jobId)}/retry`, { method: "POST", body: JSON.stringify(body) });
+  }
+
+  reviewDeskGrid(caseId: string, id: string, revision: number, offset = 0) {
+    return this.request<ReviewGrid>(`/api/review-desk/matters/${encodeURIComponent(caseId)}/reviews/${encodeURIComponent(id)}/grid?revision=${revision}&offset=${offset}&limit=5`);
+  }
+  saveReviewDeskCell(caseId: string, id: string, sourceId: string, questionId: string, body: ReviewCellSave) {
+    return this.request<ReviewDeskSession>(`/api/review-desk/matters/${encodeURIComponent(caseId)}/reviews/${encodeURIComponent(id)}/cells/${encodeURIComponent(sourceId)}/${encodeURIComponent(questionId)}`, { method: "PUT", body: JSON.stringify(body) });
+  }
+  reviewDeskPreparationStatus() { return this.request<ReviewPreparationStatus>("/api/review-desk/preparation/status"); }
+  uploadReviewDeskDocument(caseId: string, body: FormData) {
+    return this.request<{ id: string; filename: string; notice: string }>(`/api/review-desk/matters/${encodeURIComponent(caseId)}/uploads`, { method: "POST", body });
+  }
 
   reviewDeskSessions(caseId: string, offset = 0, limit = 30, includeArchived = false) {
     return this.request<{ items: ReviewDeskSummary[]; total: number }>(
