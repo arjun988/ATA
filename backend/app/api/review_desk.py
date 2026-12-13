@@ -1,14 +1,19 @@
 """Review Desk foundation: private sessions, questions and retained matter sources."""
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Query, Response
+from fastapi import APIRouter, Depends, Query, Response, File, Form, UploadFile
+from starlette.concurrency import run_in_threadpool
 from sqlalchemy import func, select
 
 from app.api.deps import CurrentUser, DbSession, enforce_rate_limit
 from app.models.review_desk import ReviewRevision, ReviewSession, ReviewSource
 from app.models.research import UploadedDocument
-from app.schemas.review_desk import ReviewCreate, ReviewSave, ReviewSourceAttach
+from app.schemas.review_desk import ReviewCreate, ReviewSave, ReviewSourceAttach, CellSave, ReviewJobCreate, ReviewJobRetry, ReviewDecisionSave
 from app.services import review_desk as review
+from app.services import review_cells, review_uploads, review_jobs, review_generation, review_decisions
+from app.schemas.review_evidence import EvidenceCreate, EvidenceSave, EvidenceScan
+from app.services import review_evidence, review_evidence_checks
+from typing import Literal
 
 
 def no_store(response: Response):
@@ -17,6 +22,113 @@ def no_store(response: Response):
 
 router = APIRouter(prefix="/review-desk", tags=["review desk"],
     dependencies=[Depends(enforce_rate_limit), Depends(no_store)])
+
+
+@router.get("/matters/{case_id}/reviews/{review_id}/evidence")
+async def evidence_list(case_id: UUID, review_id: UUID, user: CurrentUser, db: DbSession,
+                        kind: Literal["statement", "event", "discrepancy", "gap"] | None = None,
+                        state: Literal["candidate", "confirmed", "dismissed"] | None = None,
+                        chronology: bool = False, offset: int = Query(0, ge=0), limit: int = Query(20, ge=1, le=30)):
+    return await review_evidence.listing(db, user, case_id, review_id, kind, state, chronology, offset, limit)
+
+
+@router.post("/matters/{case_id}/reviews/{review_id}/evidence", status_code=201)
+async def create_evidence(case_id: UUID, review_id: UUID, body: EvidenceCreate, user: CurrentUser, db: DbSession):
+    return await review_evidence.create(db, user, case_id, review_id, body)
+
+
+@router.post("/matters/{case_id}/reviews/{review_id}/evidence-checks")
+async def evidence_checks(case_id: UUID, review_id: UUID, body: EvidenceScan, user: CurrentUser, db: DbSession):
+    return await review_evidence_checks.scan(db, user, case_id, review_id, body)
+
+
+@router.get("/matters/{case_id}/reviews/{review_id}/evidence/{entry_id}")
+async def evidence_detail(case_id: UUID, review_id: UUID, entry_id: UUID, user: CurrentUser, db: DbSession):
+    return await review_evidence.detail(db, user, case_id, review_id, entry_id)
+
+
+@router.put("/matters/{case_id}/reviews/{review_id}/evidence/{entry_id}")
+async def save_evidence(case_id: UUID, review_id: UUID, entry_id: UUID, body: EvidenceSave, user: CurrentUser, db: DbSession):
+    return await review_evidence.save(db, user, case_id, review_id, entry_id, body)
+
+
+@router.get("/matters/{case_id}/reviews/{review_id}/evidence/{entry_id}/revisions")
+async def evidence_history(case_id: UUID, review_id: UUID, entry_id: UUID, user: CurrentUser, db: DbSession,
+                           offset: int = Query(0, ge=0), limit: int = Query(10, ge=1, le=20)):
+    return await review_evidence.history(db, user, case_id, review_id, entry_id, offset, limit)
+
+
+@router.get("/generation/status")
+async def generation_status(user: CurrentUser, db: DbSession):
+    await review.lock_actor(db, user)
+    return review_generation.status()
+
+
+@router.post("/matters/{case_id}/reviews/{review_id}/runs/{job_id}/items/{item_id}/decisions", status_code=201)
+async def save_decision(case_id: UUID, review_id: UUID, job_id: UUID, item_id: UUID,
+                        body: ReviewDecisionSave, user: CurrentUser, db: DbSession):
+    return await review_decisions.save(db, user, case_id, review_id, job_id, item_id, body)
+
+
+@router.get("/matters/{case_id}/reviews/{review_id}/runs/{job_id}/items/{item_id}/decisions")
+async def decision_history(case_id: UUID, review_id: UUID, job_id: UUID, item_id: UUID,
+                           user: CurrentUser, db: DbSession, offset: int = Query(0, ge=0), limit: int = Query(10, ge=1, le=20)):
+    return await review_decisions.history(db, user, case_id, review_id, job_id, item_id, offset, limit)
+
+
+@router.post("/matters/{case_id}/reviews/{review_id}/runs", status_code=201)
+async def create_run(case_id: UUID, review_id: UUID, body: ReviewJobCreate, user: CurrentUser, db: DbSession):
+    return await review_jobs.create(db, user, case_id, review_id, body)
+
+
+@router.get("/matters/{case_id}/reviews/{review_id}/runs")
+async def list_runs(case_id: UUID, review_id: UUID, user: CurrentUser, db: DbSession,
+                    offset: int = Query(0, ge=0), limit: int = Query(20, ge=1, le=20)):
+    return await review_jobs.listing(db, user, case_id, review_id, offset, limit)
+
+
+@router.get("/matters/{case_id}/reviews/{review_id}/runs/{job_id}")
+async def run_detail(case_id: UUID, review_id: UUID, job_id: UUID, user: CurrentUser, db: DbSession,
+                     offset: int = Query(0, ge=0), limit: int = Query(10, ge=1, le=10)):
+    return await review_jobs.detail(db, user, case_id, review_id, job_id, offset, limit)
+
+
+@router.post("/matters/{case_id}/reviews/{review_id}/runs/{job_id}/cancel")
+async def cancel_run(case_id: UUID, review_id: UUID, job_id: UUID, user: CurrentUser, db: DbSession):
+    return await review_jobs.cancel(db, user, case_id, review_id, job_id)
+
+
+@router.post("/matters/{case_id}/reviews/{review_id}/runs/{job_id}/retry", status_code=201)
+async def retry_run(case_id: UUID, review_id: UUID, job_id: UUID, body: ReviewJobRetry, user: CurrentUser, db: DbSession):
+    return await review_jobs.retry(db, user, case_id, review_id, job_id, body)
+
+
+@router.get("/preparation/status")
+async def preparation_status(user: CurrentUser, db: DbSession):
+    await review.lock_actor(db, user)
+    return await run_in_threadpool(review_uploads.readiness)
+
+
+@router.post("/matters/{case_id}/uploads", status_code=201)
+async def prepare_upload(case_id: UUID, user: CurrentUser, db: DbSession, file: UploadFile = File(...),
+                         upload_id: UUID = Form(...), ocr: str = Form("none"), language: str = Form("eng"),
+                         acknowledge_matter_sharing: bool = Form(False)):
+    try:
+        return await review_uploads.upload(db, user, case_id, upload_id, file, ocr, language, acknowledge_matter_sharing)
+    finally:
+        await file.close()
+
+
+@router.get("/matters/{case_id}/reviews/{review_id}/grid")
+async def answer_grid(case_id: UUID, review_id: UUID, user: CurrentUser, db: DbSession,
+                      revision: int | None = Query(None, ge=1), offset: int = Query(0, ge=0), limit: int = Query(5, ge=1, le=10)):
+    return await review_cells.grid(db, user, case_id, review_id, revision, offset, limit)
+
+
+@router.put("/matters/{case_id}/reviews/{review_id}/cells/{source_id}/{question_id}")
+async def save_cell(case_id: UUID, review_id: UUID, source_id: UUID, question_id: UUID,
+                    body: CellSave, user: CurrentUser, db: DbSession):
+    return await review_cells.save(db, user, case_id, review_id, source_id, question_id, body)
 
 
 @router.get("/matters/{case_id}/sources")
