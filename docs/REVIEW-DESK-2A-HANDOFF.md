@@ -1,5 +1,7 @@
 # Review Desk Phase 2A — visible private workspace
 
+**Historical checkpoint:** manual grid and local document preparation are now implemented in [Phase 2B](REVIEW-DESK-2B-HANDOFF.md), updated 13 December 2026. Read that handoff for current installation and validation limits.
+
 Updated **12 December 2026**, branch **`backend-global`**. The user authorized the next Review Desk slice. Phase 2A is implemented and active locally at **`/review-desk`**. This is the document/question preparation workflow; manual answer cells, page-aware extraction/OCR and generated answers remain subsequent scope.
 
 ## Delivered workflow
