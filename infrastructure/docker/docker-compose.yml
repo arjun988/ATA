@@ -83,6 +83,38 @@ services:
       redis:
         condition: service_healthy
 
+  review-worker:
+    profiles: [review-worker]
+    build:
+      context: ../../backend
+      dockerfile: Dockerfile
+    container_name: ata-review-worker
+    environment:
+      ENVIRONMENT: development
+      REVIEW_ANSWERS_ENABLED: ${REVIEW_ANSWERS_ENABLED:-false}
+      REVIEW_ANSWER_MODEL: ${REVIEW_ANSWER_MODEL:-}
+      LITELLM_MODEL: ${LITELLM_MODEL:-gemini/gemini-flash-latest}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GOOGLE_API_KEY: ${GOOGLE_API_KEY:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      DATABASE_URL: postgresql+asyncpg://ata:ata@postgres:5432/ata
+      DATABASE_URL_SYNC: postgresql+psycopg://ata:ata@postgres:5432/ata
+      ATA_DATA_ENCRYPTION_KEY: ata-dev-india-encryption-passphrase
+      LITELLM_LOCAL_MODEL_COST_MAP: "True"
+    volumes:
+      - ../../backend:/app:ro
+    networks:
+      - ata_net
+    command: python -m app.workers.review_desk
+    stop_grace_period: 70s
+    depends_on:
+      postgres:
+        condition: service_healthy
+      api:
+        condition: service_started
+    restart: unless-stopped
+
   web:
     build:
       context: ../..
@@ -94,6 +126,7 @@ services:
       NODE_ENV: production
       PORT: "3000"
       HOSTNAME: 0.0.0.0
+      WORD_API_ORIGIN: http://api:8000
     ports:
       - "3000:3000"
     networks:

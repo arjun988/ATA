@@ -1,33 +1,29 @@
-# Proposed next work — Firm Vault
+# Next work — Review Desk
 
-Prepared 4 December 2026 on `backend-global`. This is a plan, not an implemented feature or authorization to connect external services. The current request was regression testing and planning; the broader product roadmap still contains four later products after the Cockpit: Firm Vault, Drafting Studio, Review Desk, and Hearing Prep Simulator.
+Updated **13 December 2026**, branch **`backend-global`**.
 
-## Start with the retrieval foundation
+## Current checkpoint
 
-The recommended next implementation checkpoint is **Vault 0: retrieval reliability and scope**. Existing document uploads, extraction grids, and retrieval code already cover parts of this area. Inspect and reuse them before adding another storage or upload system. The known pseudo-embedding fallback must be addressed before describing firm-wide semantic retrieval as reliable.
+**Phase 3B is implemented:** separately enabled generated suggestions, bounded selected source context, strict quotation checks, leased provider calls and immutable reviewer decisions. The Evidence runs tab keeps local candidates, suggestions and human decisions distinct from manual answers. Generation remains **disabled locally**. See [REVIEW-DESK-3B-HANDOFF.md](REVIEW-DESK-3B-HANDOFF.md) for activation and validation status.
 
-| Checkpoint | Deliverable | Completion boundary |
-| --- | --- | --- |
-| Vault 0 — foundation | Inventory existing document/retrieval paths, select one supported embedding configuration, make unavailable-provider behavior explicit, and document index model/dimensions/version plus a safe reindex plan. | Deterministic retrieval checks pass; failed embedding generation is visible; no silent mixing of old/new vector spaces. Preserve existing data and do not start a bulk reindex without a concrete migration checkpoint. |
-| Vault 1A — storage and access | Organization-scoped knowledge collections, document metadata and versions, private/shared visibility, and reusable existing ingestion services. | Cross-organization, unauthorized collection, and revoked-access requests fail; matter-private material is not automatically promoted to the firm collection. |
-| Vault 1B — usable library | Restrained library UI, upload progress, extraction/indexing states, retryable failures, document preview, and explicit publishing into authorized collections. | A user can add, find, preview, and manage a synthetic document; another authorized member sees only shared content. |
-| Vault 2A — permission-aware search | Keyword and semantic retrieval with permission filtering, version identity, and source page/section references where extraction supports them. | Unauthorized snippets/counts are not exposed; deleted or superseded content is excluded appropriately; empty results are handled honestly. |
-| Vault 2B — grounded answers and pilot | Answers linked to permitted source excerpts, clear uncertainty, retrieval evaluation fixtures, and a small firm pilot checklist. | Grounding and refusal cases are reviewed; the response distinguishes sources from inference; handoff includes measured limitations and rollback steps. |
+Phase 2B's manual grid, historical cells and local PDF/image/text preparation remain available. Its installation checks did not establish OCR accuracy. Behavioral validation remains deferred to Phase 5.
 
-These are proposed implementation slices, to refine against the original feature specification at each kickoff. They are not a guarantee of session duration or usage consumption. Start with Vault 0 only; each later slice should remain independently reviewable and resumable.
+Schema **022** applied after `.local/backups/ata-before-review-022-20261213.dump`. Generation mode, leases and reviewer decisions are separate from manual cells. The optional Compose `review-worker` profile runs local preparation and explicitly enabled generation; interrupted provider calls are never automatically resent.
 
-## Keep each session resumable
+## Next: Phase 4
 
-At the end of each slice, leave a runnable checkpoint, targeted verification results, exact pending work, migration/backup status, and updated team handoff. Avoid beginning the next schema change or long reindex near the end of a session. A saved checkpoint matters more than estimating the remaining usage percentage.
+Implement source-linked evidence/event capture, candidate contradictions/gaps, chronology and explicit human confirmation/correction. Preserve original source and question provenance, private matter access and immutable history. Treat model-extracted statements and dates as review candidates; do not silently publish them into the matter timeline or mark discrepancies as established facts. Split this phase if needed at a usable checkpoint.
 
-Keep the `backend-global` branch unless the user changes it. Organization super admins remain scoped to their own organization, and their role never grants automatic access to private matters. Preserve current cockpit APIs and private drafts. Additive storage changes need a backup and rollback plan.
+**Two major phases remain: 4 and 5.** Phase 5 provides reviewed working-copy exports and final controlled validation. See the [five-phase plan](REVIEW-DESK-PLAN.md). Formal risk-report formatting and precedent comparison remain later roadmap scope.
 
-Langflow remains optional and has not been added. Decide whether an adapter is useful when a concrete retrieval/generation workflow needs it; authorization, validated writes, and approval stay in A.T.A.'s backend. Provider availability and cost need a controlled exercise separate from deterministic regression tests.
+## Earlier product status
 
-## Separate follow-up acceptance
+Cockpit's seven checkpoints and Vault's five slices are implemented within their documented scopes. Court tracking is deliberately manual. Studio's four implementation phases and controlled validation are complete; real Word-host acceptance still requires certificate/sideload setup and host testing. See [DRAFTING-STUDIO-4-HANDOFF.md](DRAFTING-STUDIO-4-HANDOFF.md). Previous test counts do not validate Review Desk.
 
-The [regression report](REGRESSION-REPORT.md) records the checks completed and the remaining gaps. Before a real firm pilot, prioritize document upload/extraction/export coverage, live dictation and conversation streaming, controlled provider-quality evaluation, retrieval remediation, production configuration/security review, and backup restoration. Automatic court synchronization remains dependent on authorized API access. Sending client emails, task reminders, calendar sync, billing exports, and meeting recording remain separate scopes.
+## Preserve these boundaries
+
+Stay on `backend-global`; preserve all pending work and existing commits. Organization super admins have no private-matter/review bypass. Reviews remain author-private with current whole-matter access required. Uploading adds a matter document visible to authorized matter members; retaining a private source copy is a separate acknowledgment. Old snapshots without page metadata must stay honestly unpaged. OCR installation does not establish accuracy. No automatic Vault publication, Studio import, provider traffic or outbound messages. Back up before schema changes. Langflow remains optional and uninstalled.
 
 ## Resume prompt
 
-> Continue A.T.A. on backend-global. Read docs/TEAM-HANDOFF.md, docs/REGRESSION-REPORT.md, and docs/NEXT-PHASES.md. Start Vault 0 only: inspect existing ingestion/retrieval and resolve the documented embedding fallback safely, with explicit index identity and a reviewable reindex plan. Preserve organization/matter boundaries and current cockpit functionality. Do not silently reindex existing data or add email delivery or automatic court integrations. Finish a bounded checkpoint with focused checks and an updated handoff.
+> Continue A.T.A. on backend-global. Read docs/TEAM-HANDOFF.md, docs/REVIEW-DESK-PLAN.md and docs/REVIEW-DESK-3B-HANDOFF.md. Review Desk 3B implements opt-in generated suggestions, exact quotation checks, leased processing and separate immutable reviewer decisions; schema is 022 and generation is disabled locally. Start Phase 4: source-linked evidence/event capture, candidate contradictions/gaps, chronology and explicit human confirmation/correction. Preserve private matter access, manual/generated provenance, stable IDs, immutable history and explicit provider scope. Keep behavioral tests for Phase 5; run appropriate syntax/type/build checks per slice. Do not invoke live providers or publish to shared matter records automatically. Studio Word-host acceptance remains separate.

@@ -1,5 +1,5 @@
 from functools import lru_cache
-from typing import List
+from typing import List, Literal
 
 from pydantic import AliasChoices, Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -39,6 +39,14 @@ class Settings(BaseSettings):
     gemini_api_key: str = ""
     google_api_key: str = ""  # alias accepted by LiteLLM
     llm_web_search: bool = True  # Gemini Google Search grounding
+    # Separate opt-in: an LLM key alone must not trigger embedding requests.
+    embedding_provider: Literal["disabled", "gemini"] = "disabled"
+    embedding_timeout_seconds: float = Field(default=10, gt=0, le=60)
+    vault_semantic_search_enabled: bool = False
+    vault_answers_enabled: bool = False
+    studio_assistance_enabled: bool = False
+    review_answers_enabled: bool = False
+    review_answer_model: str = ""
 
     speech_stt_provider: str = "web_speech"
     speech_tts_provider: str = "browser"

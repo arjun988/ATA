@@ -9,6 +9,9 @@ from app.api import court_tracking, client_updates, time_history, time_entries, 
 from app.core.config import get_settings
 from app.core.logging import configure_logging, get_logger
 from app.core.redis import close_redis
+from app.api import vault
+from app.api import drafting_studio
+from app.api import review_desk
 
 settings = get_settings()
 configure_logging(settings.environment)
@@ -42,6 +45,9 @@ app.add_middleware(
 app.include_router(meta.router)
 app.include_router(auth.router, prefix="/api")
 app.include_router(organizations.router, prefix="/api")
+app.include_router(vault.router, prefix="/api")
+app.include_router(drafting_studio.router, prefix="/api")
+app.include_router(review_desk.router, prefix="/api")
 app.include_router(conversations.router, prefix="/api")
 app.include_router(legal.router, prefix="/api")
 app.include_router(learning.router, prefix="/api")

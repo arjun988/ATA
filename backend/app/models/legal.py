@@ -38,7 +38,8 @@ class LegalChunk(Base):
     )
     content: Mapped[str] = mapped_column(Text, nullable=False)
     provision_ref: Mapped[Optional[str]] = mapped_column(String(200))
-    # 384-dim placeholder; stub embeddings use deterministic hash projection
+    # Untagged legacy vectors are retained but excluded from semantic ranking.
+    # Only matching profile/task/content metadata makes a vector eligible.
     embedding = mapped_column(Vector(384), nullable=True)
     search_tsv = mapped_column(Text, nullable=True)
     meta: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict)

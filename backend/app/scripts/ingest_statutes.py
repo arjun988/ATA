@@ -1,4 +1,4 @@
-"""Upsert curated primary-law corpus, code map, and treatment graph; re-embed chunks."""
+"""Seed missing primary-law documents without replacing existing chunks/vectors."""
 
 from __future__ import annotations
 
@@ -10,7 +10,6 @@ from pathlib import Path
 from sqlalchemy import delete, select
 
 from app.database.session import AsyncSessionLocal
-from app.legal.embeddings import embed_text
 from app.models.legal import LegalChunk, LegalDocument
 from app.models.legal_extra import JudgmentNode, StatuteMapEntry, TreatmentEdge
 
@@ -29,12 +28,8 @@ async def ingest() -> None:
                 await db.execute(select(LegalDocument).where(LegalDocument.title == doc["title"]))
             ).scalar_one_or_none()
             if existing:
-                legal_doc = existing
-                legal_doc.source_url = doc["source_url"]
-                legal_doc.source_authority = doc["source_authority"]
-                legal_doc.version_info = doc.get("version_info")
-                legal_doc.provisions = doc.get("provisions") or []
-                await db.execute(delete(LegalChunk).where(LegalChunk.document_id == legal_doc.id))
+                # Startup is not an update/reindex job. Preserve IDs and citations.
+                continue
             else:
                 legal_doc = LegalDocument(
                     id=uuid.uuid4(),
@@ -52,16 +47,15 @@ async def ingest() -> None:
 
             for ch in doc.get("chunks") or []:
                 content = ch["content"]
-                emb = embed_text(content)
                 db.add(
                     LegalChunk(
                         id=uuid.uuid4(),
                         document_id=legal_doc.id,
                         content=content,
                         provision_ref=ch.get("provision_ref"),
-                        embedding=emb,
+                        embedding=None,
                         search_tsv=f"{ch.get('provision_ref') or ''} {content}"[:2000],
-                        meta={"curated_seed": True},
+                        meta={"curated_seed": True, "embedding_state": "pending"},
                     )
                 )
 

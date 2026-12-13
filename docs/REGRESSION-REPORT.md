@@ -1,4 +1,66 @@
-# Regression checkpoint — 4 December 2026
+# Regression checkpoints — latest 13 December 2026
+
+## Review Desk Phase 3B — implementation/installation checks; behavioral validation deferred
+
+Opt-in generated suggestions, leased provider processing, exact quotation checks and immutable reviewer decisions are implemented. Python syntax/API/worker imports passed (23 Review Desk routes); web TypeScript and production builds passed, including bundled lint/type checks and all 20 web routes. Existing Python dependency layers were reused; tracked diff whitespace checks passed.
+
+Migration **021 → 022** applied after `.local/backups/ata-before-review-022-20261213.dump` (192,151 bytes, readable archive directory, 342 entries). API/web/worker images were activated with existing volumes retained; application startup, web readiness and worker startup were confirmed without transaction errors in the inspected log. Both the API's generation configuration and recreated worker reported **enabled false / available false**. Schema 022 was confirmed; run and decision tables remain empty. See [3B handoff](REVIEW-DESK-3B-HANDOFF.md).
+
+No live provider traffic, behavioral/API-write/browser tests, cancellation/crash/concurrency or reviewer-history exercises, OCR samples or restore/downgrade rehearsal were performed. These remain final-phase acceptance; build success does not validate them. No prior test count establishes Review Desk correctness.
+
+## Review Desk Phase 3A — implementation/installation checks; behavioral validation deferred
+
+Durable local evidence runs and the Evidence runs UI are implemented. Python syntax/API/worker imports passed (20 Review Desk routes), web TypeScript passed, and API/web/worker production images built successfully. The web build passed bundled lint/type checks and generated all 20 routes. Existing constrained Python dependency layers were reused. Tracked diff whitespace checks passed.
+
+Migration **020 → 021** applied after `.local/backups/ata-before-review-021-20261213.dump`, a genuine pre-021 backup with a readable archive directory. After an interruption, the existing database/Redis/Mailpit containers were restarted with volumes preserved. Schema 021 was confirmed; 2 users and 2 matters were observed, with review/source/cell/job/item tables empty. The updated API/web and new worker were activated: application startup complete, web ready, and worker startup without transaction errors in the inspected log. See [3A handoff](REVIEW-DESK-3A-HANDOFF.md).
+
+No behavioral tests, authenticated run creation, cancellation/retry/crash/concurrency exercises, browser acceptance, OCR samples, provider calls or restore exercises were performed. Installation success does not validate those behaviors. Generated answers remain Phase 3B; earlier test counts do not validate Review Desk.
+
+## Review Desk Phase 2B — implementation checks; functional/OCR acceptance deferred
+
+Final installation results: production web/backend images built; bundled web lint/type checks and all 20 routes passed. All 124 constrained Python versions matched the previous backend; `pip check` passed. Network-disabled readiness checks reported local PDF text support and OCR languages eng/hin/mar. Both images were activated locally; web/API startup completed. These checks did not process sample documents or exercise answer/upload workflows.
+
+Manual cells/grid/history and local PDF/image/text preparation are implemented. Python syntax/API import and web TypeScript checks passed. Schema 020 was already applied on resume, with the new cell table empty; a readable **post-migration** checkpoint was retained. No pre-020 backup is claimed. See [2B handoff](REVIEW-DESK-2B-HANDOFF.md) for build, activation and OCR-installation results. No behavioral/API-write/browser/OCR-sample/provider tests were run; OCR language installation does not prove extraction accuracy or page/quotation fidelity. Earlier test counts do not validate Review Desk.
+
+## Review Desk Phase 2A — workspace checks; behavioral validation deferred
+
+The visible workspace and one additive read-only source-summary route are implemented. Web TypeScript and Python syntax/API import checks passed (11 Review Desk routes). Production build passed, including bundled lint/type checks and all 20 routes; the web image was activated locally and web/API startup completed. Schema stays 019. See [Phase 2A handoff](REVIEW-DESK-2A-HANDOFF.md). No behavioral/browser/authenticated-write/OCR/provider tests were performed for this slice under the user's preference to defer them until the final phase.
+
+## Review Desk Phase 1 — installation checks, behavioral validation deferred
+
+Private review/session/source foundation is implemented. Python syntax and API import passed (10 routes); client and web TypeScript checks passed. Migration 019 applied after retaining a readable pre-migration backup. Sampled existing counts stayed at 2 users, 1 matter, 0 uploads, 0 Studio drafts and 0 Vault documents; three new tables are empty. API reload completed. No behavioral tests, authenticated writes, browser review workflow, provider calls or restore exercise were run for Review Desk. Earlier Studio results below do not validate it. See [Phase 1 handoff](REVIEW-DESK-1-HANDOFF.md).
+
+## Drafting Studio Phase 4 — controlled final validation
+
+**156 backend tests passed** on 6 December, including 19 Studio cases, with no failures/skips. Tests used an isolated synthetic database and controlled/blocked provider/email transports. **10 Word bridge tests passed** against a host double. The production web build passed. Selected synthetic browser workflows passed on 7 December: private draft autosave, citation review, history/restoration, Word-pane proxy login/draft preview, unsupported-host guards and sign-out. Actual Word writes were not exercised.
+
+On 12 December the restored synthetic database matched migration 018 and all four Studio tables (1 template, 1 template revision, 1 draft, 3 draft revisions); restored revision decryption passed. The Phase 4 web image was activated locally and both web/API reported successful startup. Studio/pane/manifest route checks returned 200, unauthenticated identity 401 and non-allowlisted proxy route 404. Manifest XML parsing and tracked diff whitespace checks passed. No full-suite rerun was needed for the documentation/activation completion.
+
+See [DRAFTING-STUDIO-4-HANDOFF.md](DRAFTING-STUDIO-4-HANDOFF.md) for exact coverage and limitations. Real Word-host/certificate/sideload acceptance, broad device/dictation/accessibility testing, live provider quality and complete disaster recovery remain pending. The database restore was synthetic and did not test original-file or key recovery. Earlier deferred-test statements below are historical.
+
+## Drafting Studio Phase 3 — functional tests deferred
+
+Selected Vault evidence, local citation/code-candidate review, opt-in AI suggestions and separate review/apply/save controls are implemented. Python syntax and TypeScript checks passed. Final production build/activation status is in [DRAFTING-STUDIO-3-HANDOFF.md](DRAFTING-STUDIO-3-HANDOFF.md). No functional/browser/API-write/provider/microphone/export-fidelity exercise was run. AI assistance remains disabled by default; schema remains 018. Earlier results below do not validate Phase 3 behavior.
+
+## Drafting Studio 2B — tests deferred
+
+Dictation review, revision restoration, autosave/conflict comparison, and an author-only saved working-copy download route were added. Python syntax and TypeScript checking passed; final production build/deployment status is in [DRAFTING-STUDIO-2B-HANDOFF.md](DRAFTING-STUDIO-2B-HANDOFF.md). No functional/browser/microphone/export-fidelity exercises or live provider calls were performed. These remain Phase 4 acceptance work. No migration in 2B.
+
+## Drafting Studio Phase 1 — tests deferred
+
+**Phase 2A update:** the visible `/studio` workspace was added with template management and basic private drafting. TypeScript and the final production build passed; the image was activated locally and web/API startup completed. Details: [DRAFTING-STUDIO-2A-HANDOFF.md](DRAFTING-STUDIO-2A-HANDOFF.md). No behavioral/browser tests or template/draft write exercises were run; these remain deferred to Phase 4. No new migration in 2A.
+
+The user authorized starting Drafting Studio after Vault. Migration 018 applied after backup; Python syntax compilation, TypeScript checking, and API startup passed. **No Studio behavioral tests or browser/API write exercises were run.** The prior 137-test result below does not validate Studio or migration 018. Final-phase backlog: [DRAFTING-STUDIO-PLAN.md](DRAFTING-STUDIO-PLAN.md).
+
+## Final Vault validation — 5–6 December 2026
+
+The deferred tests ran in the final Vault 2B phase. **137 backend tests passed in 96.37 seconds**, with no failures or skips after the source-integrity fix. Production web builds passed compiler/type/lint checks. Selected synthetic browser publication, retained-reader, quoted-answer, and citation-opening workflows passed. A disposable database backup restored successfully with matching Vault row counts/digests and migration 017. No live AI/embedding calls or email delivery were performed during this validation.
+
+Detailed coverage, test isolation, browser limitations, restore boundaries, and remaining pilot work are recorded in [VAULT-2B-HANDOFF.md](VAULT-2B-HANDOFF.md). Semantic/generated behavior used controlled providers, not a live relevance evaluation. A source-integrity defect found during review was fixed: model analysis no longer replaces deterministic extracted text for non-image uploads. Existing stored text is not rewritten. Main firm data was not used as test data.
+
+## Historical baseline — 4 December 2026
+
+The remaining sections describe the earlier baseline only. Vault 0 subsequently passed 102 tests; the final Vault run above supersedes the count. Historical provider-request concerns below belong to the initial baseline, not the isolated final Vault run.
 
 Branch: `backend-global`. Requested scope: use the remaining session allowance to test the implemented work and prepare the next checkpoint. This request supersedes the earlier instruction to leave testing to the user.
 

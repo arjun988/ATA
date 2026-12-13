@@ -169,6 +169,9 @@ async def delete_me(user: CurrentUser, db: DbSession) -> None:
     await lock_organization(db, user.organization_id)
     await db.refresh(user)
     await protect_last_super_admin(db, user)
+    from app.models.vault import VaultCollection
+    if await db.scalar(select(VaultCollection.id).where(VaultCollection.owner_id == user.id).limit(1)):
+        raise HTTPException(409, "Transfer ownership of your Vault collections, including archived collections, before deleting your account.")
     from sqlalchemy import delete
     from app.models.conversation import Conversation, Message
     from app.models.learning import LearningProgress, QuizAttempt
