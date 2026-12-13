@@ -28,4 +28,49 @@
 .historyCard ol { list-style: decimal; padding-left: 20px; }
 .historyCard li { padding-block: 8px; }
 .footer { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; padding-top: 18px; border-top: 1px solid rgb(var(--border)); margin-top: 20px; }
+.gridScroll { overflow: auto; max-height: 600px; margin-block: 20px; border: 1px solid rgb(var(--border)); }
+.answerTable { border-collapse: separate; border-spacing: 0; width: 100%; text-align: left; font-size: 13px; }
+.answerTable caption { padding: 12px; text-align: left; }
+.answerTable th, .answerTable td { padding: 12px; border-right: 1px solid rgb(var(--border)); border-bottom: 1px solid rgb(var(--border)); min-width: 190px; max-width: 260px; vertical-align: top; overflow-wrap: anywhere; }
+.answerTable th { background: rgb(var(--surface-2)); font-weight: 600; }
+.answerTable thead th { position: sticky; top: 0; z-index: 1; }
+.cellButton { width: 100%; min-height: 95px; text-align: left; display: grid; gap: 10px; }
+.cellButton small { color: rgb(var(--muted)); }
+.sourceSelect { min-height: 260px; font-family: Georgia, serif; line-height: 1.8; }
+.runScope { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; margin-block: 20px; }
+.runScope fieldset { min-width: 0; border: 1px solid rgb(var(--border)); padding: 16px; border-radius: 4px; }
+.runScope legend { padding-inline: 6px; font-weight: 600; font-size: 13px; }
+.scopeOptions { max-height: 300px; overflow: auto; display: grid; gap: 16px; }
+.scopeOptions label { align-items: start; overflow-wrap: anywhere; }
+.scopeOptions input { flex-shrink: 0; margin-top: 3px; }
+.scopeOptions small { display: block; color: rgb(var(--muted)); line-height: 1.6; margin-top: 4px; }
+.runConfirm { display: grid; gap: 14px; margin-block: 20px 32px; justify-items: start; }
+.runList { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; }
+.runDetail { margin-top: 24px; padding-top: 24px; border-top: 1px solid rgb(var(--border)); }
+.runManifest { margin-block: 16px; padding: 14px; border: 1px solid rgb(var(--border)); overflow-wrap: anywhere; }
+.runManifest summary { cursor: pointer; }
+.runManifest p, .runManifest li { margin-top: 10px; }
+.runProgress { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; margin-block: 18px; font-size: 13px; }
+.runProgress progress { accent-color: rgb(var(--muted)); height: 9px; width: min(100%, 280px); }
+.runItems { display: grid; gap: 14px; margin-block: 20px; }
+.runItem { padding: 18px; border: 1px solid rgb(var(--border)); border-radius: 4px; overflow-wrap: anywhere; }
+.runItem h4 { font-weight: 600; }
+.runItem p { margin-block: 10px; }
+.runExcerpt { margin-block: 16px; padding: 16px; background: rgb(var(--surface-2)); border-left: 2px solid rgb(var(--muted)); }
+.runExcerpt blockquote { font-family: Georgia, serif; line-height: 1.85; white-space: pre-wrap; }
+.runExcerpt figcaption { font-size: 12px; color: rgb(var(--muted)); margin-top: 10px; }
+.suggestion { padding-block: 8px; }
+.suggestionText { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.8; }
+.decisionCitations { display: grid; gap: 16px; padding: 16px; border: 1px solid rgb(var(--border)); }
+.decisionCitations label { align-items: start; overflow-wrap: anywhere; }
+.decisionCitations input { flex-shrink: 0; margin-top: 4px; }
+.evidenceCard { padding: 20px; border: 1px solid rgb(var(--border)); border-radius: 4px; margin-block: 14px; overflow-wrap: anywhere; }
+.evidenceCard h3 { font-size: 16px; font-weight: 600; }
+.evidenceCard p { margin-block: 12px; line-height: 1.75; }
+.chronology { border-left: 2px solid rgb(var(--border)); padding-left: 20px; margin-left: 8px; }
+.chronology .evidenceCard { position: relative; }
+.chronology .evidenceCard::before { content: ""; position: absolute; top: 28px; left: -27px; width: 10px; height: 10px; border-radius: 50%; background: rgb(var(--muted)); }
+.eventDate { font-weight: 600; font-size: 13px; }
+.evidenceDates { padding: 16px; background: rgb(var(--surface-2)); display: grid; gap: 16px; }
+@media (max-width: 650px) { .runScope { grid-template-columns: 1fr; } }
 @media (max-width: 850px) { .layout, .sourceLayout, .fields { grid-template-columns: 1fr; } .row { flex-wrap: wrap; } .panel, .aside { padding: 16px; } }
