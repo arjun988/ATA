@@ -45,6 +45,8 @@ class Settings(BaseSettings):
     vault_semantic_search_enabled: bool = False
     vault_answers_enabled: bool = False
     studio_assistance_enabled: bool = False
+    review_answers_enabled: bool = False
+    review_answer_model: str = ""
 
     speech_stt_provider: str = "web_speech"
     speech_tts_provider: str = "browser"
