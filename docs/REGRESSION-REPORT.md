@@ -1,4 +1,26 @@
-# Regression checkpoints — latest 12 December 2026
+# Regression checkpoints — latest 13 December 2026
+
+## Review Desk Phase 3B — implementation/installation checks; behavioral validation deferred
+
+Opt-in generated suggestions, leased provider processing, exact quotation checks and immutable reviewer decisions are implemented. Python syntax/API/worker imports passed (23 Review Desk routes); web TypeScript and production builds passed, including bundled lint/type checks and all 20 web routes. Existing Python dependency layers were reused; tracked diff whitespace checks passed.
+
+Migration **021 → 022** applied after `.local/backups/ata-before-review-022-20261213.dump` (192,151 bytes, readable archive directory, 342 entries). API/web/worker images were activated with existing volumes retained; application startup, web readiness and worker startup were confirmed without transaction errors in the inspected log. Both the API's generation configuration and recreated worker reported **enabled false / available false**. Schema 022 was confirmed; run and decision tables remain empty. See [3B handoff](REVIEW-DESK-3B-HANDOFF.md).
+
+No live provider traffic, behavioral/API-write/browser tests, cancellation/crash/concurrency or reviewer-history exercises, OCR samples or restore/downgrade rehearsal were performed. These remain final-phase acceptance; build success does not validate them. No prior test count establishes Review Desk correctness.
+
+## Review Desk Phase 3A — implementation/installation checks; behavioral validation deferred
+
+Durable local evidence runs and the Evidence runs UI are implemented. Python syntax/API/worker imports passed (20 Review Desk routes), web TypeScript passed, and API/web/worker production images built successfully. The web build passed bundled lint/type checks and generated all 20 routes. Existing constrained Python dependency layers were reused. Tracked diff whitespace checks passed.
+
+Migration **020 → 021** applied after `.local/backups/ata-before-review-021-20261213.dump`, a genuine pre-021 backup with a readable archive directory. After an interruption, the existing database/Redis/Mailpit containers were restarted with volumes preserved. Schema 021 was confirmed; 2 users and 2 matters were observed, with review/source/cell/job/item tables empty. The updated API/web and new worker were activated: application startup complete, web ready, and worker startup without transaction errors in the inspected log. See [3A handoff](REVIEW-DESK-3A-HANDOFF.md).
+
+No behavioral tests, authenticated run creation, cancellation/retry/crash/concurrency exercises, browser acceptance, OCR samples, provider calls or restore exercises were performed. Installation success does not validate those behaviors. Generated answers remain Phase 3B; earlier test counts do not validate Review Desk.
+
+## Review Desk Phase 2B — implementation checks; functional/OCR acceptance deferred
+
+Final installation results: production web/backend images built; bundled web lint/type checks and all 20 routes passed. All 124 constrained Python versions matched the previous backend; `pip check` passed. Network-disabled readiness checks reported local PDF text support and OCR languages eng/hin/mar. Both images were activated locally; web/API startup completed. These checks did not process sample documents or exercise answer/upload workflows.
+
+Manual cells/grid/history and local PDF/image/text preparation are implemented. Python syntax/API import and web TypeScript checks passed. Schema 020 was already applied on resume, with the new cell table empty; a readable **post-migration** checkpoint was retained. No pre-020 backup is claimed. See [2B handoff](REVIEW-DESK-2B-HANDOFF.md) for build, activation and OCR-installation results. No behavioral/API-write/browser/OCR-sample/provider tests were run; OCR language installation does not prove extraction accuracy or page/quotation fidelity. Earlier test counts do not validate Review Desk.
 
 ## Review Desk Phase 2A — workspace checks; behavioral validation deferred
 

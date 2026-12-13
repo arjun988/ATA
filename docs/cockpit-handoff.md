@@ -4,6 +4,14 @@ For the team-readable current checkpoint and product overview in one Markdown fi
 
 ## Resume here — current handoff
 
+**Latest Review Desk checkpoint (13 December):** [Phase 4](REVIEW-DESK-4-HANDOFF.md) adds a private source-linked evidence register, local date/extraction/wording candidates, explicit reviewer confirmation/correction, linked-record change warnings and confirmed chronology. Schema **023** applied after backup. No shared timeline publication, provider request or behavioral test occurred. **Next and last major phase: 5 — exports/final validation.** Earlier next-phase notes are historical.
+
+**Latest Review Desk checkpoint (13 December):** [3B](REVIEW-DESK-3B-HANDOFF.md) adds opt-in generated suggestions, bounded provider context, exact quotation validation, leases/cancellation fencing and immutable human decisions. Manual answers stay separate; generation remains disabled locally. Schema **022** applied after backup. Behavioral tests remain deferred. **Next: Phase 4 (evidence/chronology); Phase 5 then covers exports/final validation.** Earlier “next” notes below are historical.
+
+**Latest Review Desk checkpoint (13 December):** [3A](REVIEW-DESK-3A-HANDOFF.md) adds durable local keyword-evidence runs, explicit saved scope, progress, cancellation and separate unfinished-pair retries. Manual answers remain separate. Schema **021** applied after a genuine pre-021 backup. Syntax/import/type and production build checks passed; see the handoff for worker activation and deferred validation. **Next: 3B — opt-in generated answers and evidence/reviewer controls.** Prior next-task notes below are historical.
+
+**Latest Review Desk checkpoint (13 December):** [2B](REVIEW-DESK-2B-HANDOFF.md) adds manual answer cells/grid/history and separate local upload preparation with PDF page ranges and optional English/Hindi/Marathi OCR. Schema 020 was already applied when resumed; a post-migration checkpoint was captured. Behavioral/OCR-accuracy tests remain deferred; see the handoff for build/activation. **Next: 3A — bounded cited-answer jobs.** Prior next-task notes below are historical.
+
 **Latest Review Desk checkpoint:** [Phase 2A](REVIEW-DESK-2A-HANDOFF.md) implements the visible private review workspace, questions, retained source preview/reader and saved history at `/review-desk`. Schema stays 019; behavioral tests remain deferred. See its handoff for build/activation status. **Next: Phase 2B — grid/manual cells and page-aware document preparation.** Earlier “next 2A” notes describe prior checkpoints.
 
 **Current Review Desk checkpoint (12 December):** the user authorized starting the next product in phases. [Phase 1](REVIEW-DESK-1-HANDOFF.md) implements private review sessions, question definitions, retained source snapshots, immutable revisions and client contracts. Migration **019** applied after a backup; syntax/import and client/web TypeScript checks passed. Behavioral testing is deferred; the visible UI is next in **2A**. Use [REVIEW-DESK-PLAN.md](REVIEW-DESK-PLAN.md). Studio's real Word-host acceptance remains pending independently.
@@ -405,6 +413,8 @@ User acceptance, not run by Codex: set up a profile; record a next hearing and a
 > Continue A.T.A. in C:\Users\Aashwin\Desktop\ATA on backend-global. Read docs/TEAM-HANDOFF.md, docs/REGRESSION-REPORT.md, and docs/NEXT-PHASES.md. Phases 1–6 and the user-authorized manual Phase 7 are implemented; automatic court synchronization is not. The subsequent authorized regression checkpoint passed 69 backend tests and selected browser workflows. Preserve pending work and organization/matter/private-draft boundaries. Follow the next specific request; do not infer permission to add paid providers, send messages, or start a new product. Use focused isolated tests for changes, back up before migrations, and update the handoff when behavior changes.
 
 ## Next task
+
+**Current next task: Review Desk Phase 3A.** Read [REVIEW-DESK-2B-HANDOFF.md](REVIEW-DESK-2B-HANDOFF.md) and preserve manual answers, immutable source/review history, actor/matter access checks and explicit provider scope. Prior next-task notes below are historical.
 
 **Latest next task: Review Desk Phase 2B.** Phase 2A is implemented; read [REVIEW-DESK-2A-HANDOFF.md](REVIEW-DESK-2A-HANDOFF.md) and [REVIEW-DESK-PLAN.md](REVIEW-DESK-PLAN.md). The following next-task notes are historical.
 

@@ -1,12 +1,26 @@
 # A.T.A. — latest team handoff and product summary
 
-Updated: **12 December 2026**. Branch: **`backend-global`**.
+Updated: **13 December 2026**. Branch: **`backend-global`**.
 
 **Team presentation:** [Five-page overview of Cockpit, Firm Vault, and Drafting Studio](../output/pdf/ATA-three-feature-team-overview.pdf), updated 6 December 2026 through Studio 2B. Covers purpose, users, current capabilities, workflows, and future plans. Rebuild with `docs/generate-three-feature-overview.py`.
 
 This file combines the current engineering handoff with a Markdown product summary. The [detailed implementation handoff](cockpit-handoff.md) contains historical checkpoints, API contracts, and acceptance scenarios. The [two-page PDF](../output/pdf/ATA-product-summary.pdf) remains the earlier Cockpit snapshot; this Markdown includes the newer Firm Vault delivery.
 
 ## Latest engineering handoff
+
+**Latest: Review Desk Phase 4 implements the private evidence register and chronology.** Statements/events/discrepancies/gaps carry exact source excerpts and immutable history. Local checks suggest date mentions, extraction gaps, uncertain event dates and different wording under a shared topic; human confirmation remains explicit. Confirmed events appear in private chronology, with approximate/unknown dates preserved. No shared timeline publication or provider call was added. Schema **023** applied after backup. See [REVIEW-DESK-4-HANDOFF.md](REVIEW-DESK-4-HANDOFF.md) for activation and deferred validation. **One phase remains: 5 — exports and final validation.** Earlier next-phase notes are historical.
+
+**Phase 3B activation complete:** API, web and worker images built and started successfully; schema 022 is installed. Syntax/import/type/build checks passed. Generation remains disabled in both API and worker, with no generated runs or reviewer records created during implementation. Functional validation remains Phase 5 work.
+
+**Latest: Review Desk Phase 3B implements opt-in generated suggestions and reviewer decisions.** Exact-model consent, bounded source context, quotation checks, leased processing and cancellation fencing keep suggestions separate from the manual grid. Human decisions have immutable history and stale-question/conflict checks. Generation remains **disabled locally**; no live provider requests or behavioral tests were run. Schema **022** applied after a pre-migration backup. See [REVIEW-DESK-3B-HANDOFF.md](REVIEW-DESK-3B-HANDOFF.md) for activation and validation. **Two phases remain: 4 (evidence/chronology), then 5 (exports/final validation).** Earlier “next” statements below are historical.
+
+**Phase 3A activation complete:** API/web/worker images are running locally. API startup, web readiness and worker startup were confirmed. Existing database and upload volumes were retained. Behavioral run/retry/cancellation acceptance remains deferred; see the 3A handoff below.
+
+**Latest: Review Desk Phase 3A implements durable local evidence runs.** The Evidence runs tab captures selected saved documents/questions, displays progress and source excerpts, and supports cancellation plus separate retries of unfinished pairs. Keyword candidates do not generate or overwrite answers. Migration **021** applied after a genuine pre-migration backup; Python imports, TypeScript and production image builds passed. See [REVIEW-DESK-3A-HANDOFF.md](REVIEW-DESK-3A-HANDOFF.md) for activation, worker setup and deferred validation. **Next: 3B — opt-in generated answers and evidence/reviewer controls.** Earlier checkpoint paragraphs are historical.
+
+**Phase 2B activation verified, 13 December:** both production images built and are running locally. Web/API startup completed; TypeScript and Python import checks passed. OCR readiness reports English/Hindi/Marathi. All 124 constrained Python versions match the prior backend and dependency compatibility checks passed. Functional/OCR accuracy acceptance remains deferred, as detailed in the current handoff below.
+
+**Latest: Review Desk Phase 2B implements the manual answer grid and local document preparation.** Manual cells retain question/source provenance, exact excerpts and immutable history; question changes mark answers for review. A separate acknowledged matter upload supports local PDF/text extraction and optional English/Hindi/Marathi OCR, with explicit physical-page references and missing-text warnings. No generated answer runs were added. Schema is **020**, found already applied at resume; the saved database checkpoint is post-migration, not a pre-020 backup. See [REVIEW-DESK-2B-HANDOFF.md](REVIEW-DESK-2B-HANDOFF.md) for build/activation, limits and deferred validation. **Next: 3A — bounded cited-answer job orchestration.** Earlier checkpoint paragraphs below are historical.
 
 **Latest: Review Desk Phase 2A is implemented and active locally at `/review-desk`.** It adds private review navigation, question/brief editing, explicit saves, retained document preview/attachment/reading, revision history and archive/restore. One read-only retained-source summary endpoint was added; schema remains **019**. TypeScript, Python/API import and production build checks passed; web/API startup completed. Details and remaining acceptance are in [REVIEW-DESK-2A-HANDOFF.md](REVIEW-DESK-2A-HANDOFF.md). Behavioral tests remain deferred. **Next: 2B — grid/manual cells and page-aware document preparation.** Earlier checkpoint paragraphs below are historical.
 
@@ -46,6 +60,10 @@ The prior [Vault 0 checkpoint](VAULT-0-HANDOFF.md) removed hash-based pseudo-emb
 | Drafting Studio 4 | Word pane, restricted authenticated proxy, explicit document operations and new-draft import; controlled final validation passed; real Word-host acceptance pending |
 | Review Desk 1 | Private matter reviews, question definitions, retained source snapshots, immutable revisions and API/client contracts; UI and behavioral validation pending |
 | Review Desk 2A | Visible private workspace, question editor, document preview/retention/reader, history and archive/restore; behavioral validation deferred |
+| Review Desk 2B | Manual answer grid, exact excerpts, historical cells, local uploads, PDF page ranges and optional English/Hindi/Marathi OCR; behavioral/accuracy validation deferred |
+| Review Desk 3A | Durable scoped local evidence jobs, progress, cancellation, unfinished-pair retries and source excerpts; generated answers remain 3B and behavioral validation remains deferred |
+| Review Desk 3B | Opt-in cited suggestions, leased provider processing, strict quotation checks and separate immutable reviewer decisions; generation disabled locally and behavioral validation deferred |
+| Review Desk 4 | Private source-linked evidence register, local date/gap/wording candidates, confirmed chronology, linked-record warnings and immutable corrections; behavioral validation deferred |
 
 Deferred-test labels in the earlier Studio rows describe their delivery dates. Phase 4 provides the current controlled validation for those phases; see its handoff for coverage limits.
 
@@ -55,8 +73,8 @@ The user explicitly selected manual court tracking because no authorized court-d
 
 - Workspace: `C:\Users\Aashwin\Desktop\ATA`.
 - Stay on `backend-global`. Current pending work includes Vault 0/1A/1B/2A/2B backend/client/UI changes, regression tests, and documentation. Preserve pending work and inspect Git status at each resume. No commit or push was performed during this checkpoint.
-- Latest applied database migration: **`019_review_desk.py`**. This adds three empty Review Desk tables without rewriting existing work products, Studio or Vault data.
-- Latest pre-migration backup: `.local/backups/ata-before-review-019-20261212.dump`. Its archive directory was readable; restore was not exercised. Backups are ignored local files, not a team backup distribution mechanism.
+- Latest applied database migration: **`023_review_evidence.py`**. This adds the evidence register and its revision history without rewriting manual cells or source snapshots.
+- Latest pre-migration backup: `.local/backups/ata-before-review-023-20261213.dump` (pre-023; archive directory readable; restore not exercised). Earlier checkpoints remain retained. Backups are ignored local files, not a team backup distribution mechanism.
 - The Vault 2B production web build passed, including bundled type/lint checks, and was activated locally at `/vault`. Final validation passed 137 backend tests and selected synthetic browser publication/answer/source-reader workflows. A disposable database restore matched all five Vault tables and migration 017; the main database, original files, and key-recovery process were not restored. See the 2B handoff for bounded coverage.
 - Local app: `http://localhost:3000`; API: `http://localhost:8000`; Mailpit: `http://localhost:8025`.
 - Compose project: `ata`, using root `docker-compose.yml`. PostgreSQL host port is `55490`; Redis host port is `56379`. Internal service ports remain unchanged. Preserve existing volumes and unrelated containers; never use `down -v`.
@@ -70,8 +88,8 @@ git branch --show-current
 docker compose -p ata -f docker-compose.yml up -d postgres redis mailpit
 # Back up the database and retain the dump before applying a new migration.
 docker compose -p ata -f docker-compose.yml run --rm --no-deps api alembic upgrade head
-docker compose -p ata -f docker-compose.yml build web
-docker compose -p ata -f docker-compose.yml up -d --no-deps api web
+docker compose -p ata -f docker-compose.yml --profile review-worker build api web review-worker
+docker compose -p ata -f docker-compose.yml --profile review-worker up -d --no-deps api web review-worker
 ```
 
 ### Phase 7 behavior to preserve
