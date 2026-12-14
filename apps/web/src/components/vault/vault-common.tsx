@@ -34,7 +34,12 @@ export function Modal({ title, children, onClose, busy = false, wide = false }: 
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => { const dialog = ref.current; dialog?.showModal(); return () => dialog?.close(); }, []);
   return <dialog ref={ref} className={`${styles.modal} ${wide ? styles.wide : ""}`} aria-label={title}
-    onCancel={(event) => { event.preventDefault(); if (!busy) onClose(); }}>
+    onCancel={(event) => {
+      // React propagates cancel from nested dialogs. Escape belongs to the top dialog only.
+      event.stopPropagation();
+      event.preventDefault();
+      if (!busy) onClose();
+    }}>
     <header className={styles.modalHeader}><h2>{title}</h2><button type="button" className={styles.iconButton} disabled={busy} onClick={onClose} aria-label="Close panel"><X size={19} /></button></header>
     <div className={styles.modalBody}>{children}</div>
   </dialog>;

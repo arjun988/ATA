@@ -13,6 +13,8 @@ from app.services import review_desk as review
 from app.services import review_cells, review_uploads, review_jobs, review_generation, review_decisions
 from app.schemas.review_evidence import EvidenceCreate, EvidenceSave, EvidenceScan
 from app.services import review_evidence, review_evidence_checks
+from app.schemas.review_desk import ExportScope, ExportRequest
+from app.services import review_export
 from typing import Literal
 
 
@@ -22,6 +24,19 @@ def no_store(response: Response):
 
 router = APIRouter(prefix="/review-desk", tags=["review desk"],
     dependencies=[Depends(enforce_rate_limit), Depends(no_store)])
+
+
+@router.post("/matters/{case_id}/reviews/{review_id}/export-preview")
+async def export_preview(case_id: UUID, review_id: UUID, body: ExportScope, user: CurrentUser, db: DbSession):
+    return await review_export.preview(db, user, case_id, review_id, body)
+
+
+@router.post("/matters/{case_id}/reviews/{review_id}/export")
+async def export_workbook(case_id: UUID, review_id: UUID, body: ExportRequest, user: CurrentUser, db: DbSession):
+    data = await review_export.download(db, user, case_id, review_id, body)
+    return Response(data, media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={"Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff",
+                 "Content-Disposition": f'attachment; filename="review-{review_id}-v{body.version}.xlsx"'})
 
 
 @router.get("/matters/{case_id}/reviews/{review_id}/evidence")
