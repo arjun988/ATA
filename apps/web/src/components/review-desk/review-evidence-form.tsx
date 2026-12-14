@@ -27,7 +27,12 @@ export function EvidenceEditor({ saved, sources, entry, candidate, candidateSour
   const change = (patch: Partial<typeof value>) => { setValue((v) => ({ ...v, ...patch })); setAck(false); };
   const content = (patch: Partial<ReviewEvidenceContent>) => change({ content: { ...c, ...patch } });
   const enoughQuotes = c.kind === "gap" || value.citations.length >= (c.kind === "discrepancy" ? 2 : 1);
-  const valid = !!c.title.trim() && !!c.detail.trim() && enoughQuotes && (!c.event_date || !!c.date_text.trim());
+  const needsExplanation = originCandidate && c.status === "confirmed" &&
+    c.detail.trim() === originCandidate.content.detail &&
+    (!c.notes.trim() || c.notes.trim() === originCandidate.content.notes);
+  const documents = new Set([...value.sourceIds, ...value.citations.map((cite) => cite.source_id)]);
+  const full = documents.size >= 6 && !documents.has(sourceId);
+  const valid = !!c.title.trim() && !!c.detail.trim() && enoughQuotes && !needsExplanation && (!c.event_date || !!c.date_text.trim());
   async function refreshLinks() {
     if (lock.current) return;
     lock.current = true; setBusy(true); setError("");
@@ -72,13 +77,15 @@ export function EvidenceEditor({ saved, sources, entry, candidate, candidateSour
         <p className={common.muted}>Leave the date blank if its meaning or day/month order is uncertain. Approximate dates are labelled in chronology; no deadline is calculated.</p>
       </div>}
       <label className={common.field}>Reviewer notes<textarea className={common.textarea} maxLength={3000} value={c.notes} disabled={busy} onChange={(e) => content({ notes: e.target.value })} /></label>
+      {needsExplanation && <p role="status" className={common.notice}>Describe your finding or add a reviewer note before confirming this candidate.</p>}
       {value.links.length > 0 && <div className={styles.runManifest}><h3>Linked record snapshots</h3>{value.links.map((link) => <div key={link.entry_id}><p><strong>{link.title || "Linked record"}</strong> · revision {link.revision} · {link.status || "Review the latest wording"}</p>{link.detail && <p className={styles.suggestionText}>{link.detail}</p>}<button className={common.textButton} disabled={busy} onClick={() => change({ links: value.links.filter((r) => r.entry_id !== link.entry_id) })}>Remove link</button></div>)}<button className={common.button} disabled={busy} onClick={() => void refreshLinks()}>Load latest linked wording for review</button></div>}
       <h3>Source excerpts · {value.citations.length} / 6</h3>
       <p className={common.muted}>{c.kind === "gap" ? "A gap can be recorded without a quotation. Describe what needs checking and link relevant documents when available." : c.kind === "discrepancy" ? "Attach at least two distinct excerpts to compare. Different wording alone does not establish a contradiction." : "Attach at least one exact source excerpt."}</p>
       {value.citations.map((cite, index) => <figure className={styles.runExcerpt} key={`${cite.source_id}:${cite.start}:${cite.end}`}><blockquote>{cite.quote}</blockquote><figcaption>{cite.filename || sources.find((s) => s.id === cite.source_id)?.filename || "Retained source"} · Characters {cite.start}–{cite.end}{cite.pages?.length ? ` · Physical pages ${cite.pages.join(", ")}` : ""}</figcaption><button className={common.textButton} disabled={busy} onClick={() => change({ citations: value.citations.filter((_, i) => i !== index) })}>Remove excerpt</button></figure>)}
       <label className={common.field}>Choose a retained document<select className={common.select} value={sourceId} disabled={busy} onChange={(e) => setSourceId(e.target.value)}><option value="">Choose document</option>{sources.map((source) => <option key={source.id} value={source.id}>{source.filename}</option>)}</select></label>
-      {sourceId && <><button className={common.textButton} disabled={busy || value.sourceIds.includes(sourceId) || value.sourceIds.length >= 6} onClick={() => change({ sourceIds: [...value.sourceIds, sourceId] })}>Link this document without a quotation</button>
-        <ExcerptPicker key={sourceId} saved={saved} sourceId={sourceId} disabled={busy || value.citations.length >= 6} onAdd={(cite) => { if (!value.citations.some((c) => c.source_id === cite.source_id && c.start === cite.start && c.end === cite.end)) change({ citations: [...value.citations, cite] }); }} /></>}
+      {full && sourceId && <p role="status" className={common.notice}>This record references six documents. Remove a document and its excerpts to add another.</p>}
+      {sourceId && <><button className={common.textButton} disabled={busy || full || value.sourceIds.includes(sourceId)} onClick={() => change({ sourceIds: [...value.sourceIds, sourceId] })}>Link this document without a quotation</button>
+        <ExcerptPicker key={sourceId} saved={saved} sourceId={sourceId} disabled={busy || full || value.citations.length >= 6} onAdd={(cite) => { if (!value.citations.some((c) => c.source_id === cite.source_id && c.start === cite.start && c.end === cite.end)) change({ citations: [...value.citations, cite] }); }} /></>}
       {value.sourceIds.length > 0 && <div className={styles.runManifest}><h3>Related documents</h3>{value.sourceIds.map((id) => <p key={id}>{sources.find((s) => s.id === id)?.filename || id}<button className={common.textButton} disabled={busy} onClick={() => change({ sourceIds: value.sourceIds.filter((s) => s !== id) })}>Remove link</button></p>)}<p className={common.muted}>Documents with attached quotations remain referenced even if their separate link is removed.</p></div>}
       <label className={common.check}><input type="checkbox" disabled={busy} checked={ack} onChange={(e) => setAck(e.target.checked)} />I reviewed this record, its date wording, status and source references. Save this version to my private evidence register.</label>
       <ErrorNotice error={error} />
@@ -98,7 +105,7 @@ function ExcerptPicker({ saved, sourceId, disabled, onAdd }: { saved: ReviewDesk
       const boundary = (at: number) => { let i = 0, seen = 0; for (; i < raw.length && seen < at; i++, seen++) { if (raw[i] === "\r" && raw[i + 1] === "\n") i++; } return i; };
       const from = boundary(element.selectionStart), to = boundary(element.selectionEnd), quote = raw.slice(from, to);
       const start = Array.from(raw.slice(0, from)).length, end = start + Array.from(quote).length;
-      setSelected(quote && end - start <= 2000 ? { source_id: sourceId, start, end, quote, filename: source.data!.snapshot.filename,
+      setSelected(quote.trim() && end - start <= 2000 ? { source_id: sourceId, start, end, quote, filename: source.data!.snapshot.filename,
         pages: source.data!.snapshot.pages?.filter((p) => p.start < end && p.end > start).map((p) => p.number) } : null);
     }} />
     <button className={common.button} disabled={disabled || !selected} onClick={() => { if (selected) { onAdd(selected); setSelected(null); } }}>Add selected excerpt</button>

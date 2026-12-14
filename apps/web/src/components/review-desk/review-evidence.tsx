@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { ReviewDeskSession, ReviewEvidence, ReviewEvidenceCandidate, ReviewEvidenceContent, ReviewEvidenceScan } from "@ata/shared-types";
 import { api } from "@/lib/api";
 import { ErrorNotice, Modal, message, useResource } from "@/components/vault/vault-common";
@@ -92,10 +92,14 @@ function LocalChecks({ saved, sources, loading, canEdit, scan, setScan, onCaptur
 }) {
   const [selected, setSelected] = useState<string[]>([]), [busy, setBusy] = useState(false), [error, setError] = useState("");
   const lock = useRef(false);
+  useEffect(() => () => { lock.current = false; }, []);
   async function check() {
     if (lock.current) return;
     lock.current = true; setBusy(true); setError(""); setScan(null);
-    try { setScan(await api.scanReviewEvidence(saved.case_id, saved.id, { version: saved.version, source_ids: selected })); }
+    try {
+      const result = await api.scanReviewEvidence(saved.case_id, saved.id, { version: saved.version, source_ids: selected });
+      if (lock.current) setScan(result);
+    }
     catch (err) { setError(message(err)); } finally { lock.current = false; setBusy(false); }
   }
   return <section aria-label="Local evidence checks">
@@ -108,7 +112,11 @@ function LocalChecks({ saved, sources, loading, canEdit, scan, setScan, onCaptur
       {!scan.items.length && <p className={common.notice}>No new candidates from these checks. This does not establish that the evidence is complete or consistent.</p>}
       <div className={styles.runItems}>{scan.items.map((candidate) => <article key={candidate.key} className={styles.evidenceCard}><span className={common.badge}>Candidate · {candidate.check.replaceAll("_", " ")}</span><h3>{candidate.content.title}</h3><p>{candidate.content.detail}</p>
         {candidate.content.date_text && <p className={common.muted}>Date wording: {candidate.content.date_text} · {candidate.content.event_date ? "ISO date recognized; event still needs review" : "Date unresolved; no day/month order assumed"}</p>}
-        {candidate.citations.map((cite, i) => <blockquote key={i} className={styles.runExcerpt}>{cite.quote}</blockquote>)}
+        {candidate.links.map((link) => <p key={link.entry_id}><strong>{link.title} · revision {link.revision}</strong><br />{link.detail}</p>)}
+        {candidate.citations.map((cite, i) => <figure key={i} className={styles.runExcerpt}>
+          <blockquote>{cite.quote}</blockquote>
+          <figcaption>{sources.find((source) => source.id === cite.source_id)?.filename || "Retained source"} · Characters {cite.start}–{cite.end}</figcaption>
+        </figure>)}
         <button className={common.button} disabled={!canEdit || busy} onClick={() => onCapture(candidate, scan.source_ids)}>Review and capture</button>
       </article>)}</div></>}
   </section>;

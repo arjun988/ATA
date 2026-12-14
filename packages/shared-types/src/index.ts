@@ -614,6 +614,13 @@ export type ReviewPreparationStatus = {
   max_bytes: number; max_pages: number; max_ocr_pages: number;
 };
 
+export type ReviewExportScope = { version: number; grid: boolean; chronology: boolean; generated_run_id: string | null };
+export type ReviewExportPreview = {
+  token: string; documents: number; manual: number; unanswered: number; confirmed: number; events: number;
+  generated_pairs: number; decisions: number; changed_questions: number; changed_links: number;
+  incomplete_pairs: number; pages_to_check: number; unpaged: number;
+};
+
 export type ReviewRunSummary = {
   id: string; mode: "evidence" | "generated"; review_version: number; state: "queued" | "running" | "prepared" | "failed" | "blocked" | "cancelled";
   total: number; done: number; failed: number; retry_of_id: string | null; error_code: string | null;

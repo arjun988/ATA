@@ -18,7 +18,9 @@ def citations(entry):
 
 
 def link(entry):
-    return {"entry_id": str(entry["id"]), "revision": entry["version"]}
+    value = entry["content"]
+    return {"entry_id": str(entry["id"]), "revision": entry["version"], "title": value["title"],
+        "kind": value["kind"], "status": value["status"], "detail": value["detail"]}
 
 
 async def collect(db, row, source_ids, entries):
@@ -31,9 +33,12 @@ async def collect(db, row, source_ids, entries):
     def add(kind, value, quotes=None, links=None, source_ids=None):
         nonlocal limited
         candidate = {"check": kind, "content": value, "citations": quotes or [], "links": links or [], "source_ids": source_ids or []}
-        candidate["key"] = review.digest(candidate)
+        # Display wording comes from the pinned revisions. Keep identity independent of presentation.
+        candidate["key"] = review.digest({**candidate, "links": [
+            {"entry_id": ref["entry_id"], "revision": ref["revision"]} for ref in candidate["links"]]})
         if candidate["key"] in prior:
             return
+        prior.add(candidate["key"])
         if len(items) >= 100:
             limited = True
         else:
@@ -52,13 +57,17 @@ async def collect(db, row, source_ids, entries):
                 "This confirmed event has an unknown or approximate date. Review source wording and resolve the date if possible.", topic=value["topic"]), citations(entry), [link(entry)])
     for group in groups.values():
         left = group[0]
-        right = next((e for e in group[1:] if " ".join(e["content"]["detail"].casefold().split()) !=
-            " ".join(left["content"]["detail"].casefold().split())), None)
-        if right:
-            quotes = [citations(left)[0], citations(right)[0]]
-            if (quotes[0]["source_id"], quotes[0]["start"], quotes[0]["end"]) != (quotes[1]["source_id"], quotes[1]["start"], quotes[1]["end"]):
+        wording = " ".join(left["content"]["detail"].casefold().split())
+        left_quotes = citations(left)
+        for right in group[1:]:
+            if " ".join(right["content"]["detail"].casefold().split()) == wording:
+                continue
+            right_quotes = citations(right)
+            quotes = next(([a, b] for a in left_quotes for b in right_quotes if a != b), None)
+            if quotes:
                 add("different_statement_wording", content("discrepancy", "Compare statements: " + left["content"]["topic"],
-                    "These confirmed statements share a topic but have different wording. Compare their context, dates and scope; this is not an established contradiction.", topic=left["content"]["topic"]), quotes, [link(left), link(right)])
+                    "These statements share a topic but differ in wording. Compare their context, dates and scope before deciding whether they conflict.", topic=left["content"]["topic"]), quotes, [link(left), link(right)])
+                break
     for source_id in source_ids:
         snapshot = await evidence.source_for(db, row, source_id)
         text = snapshot["extracted_text"]
@@ -66,8 +75,7 @@ async def collect(db, row, source_ids, entries):
         if gaps:
             add("extraction_gap", content("gap", "Check extraction: " + snapshot["filename"],
                 "Retained extraction marks these physical pages for review: " + ", ".join(map(str, gaps)) +
-                ". Compare the original file; missing extracted text does not establish missing evidence.",
-                notes="Check original page images before drawing conclusions."), source_ids=[str(source_id)])
+                ". Compare the original page images to see what the extraction missed."), source_ids=[str(source_id)])
         count = 0
         for match in DATE_PATTERN.finditer(text):
             if count == 20:

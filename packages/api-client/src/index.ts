@@ -2,6 +2,7 @@ import type {
   ReviewGrid, ReviewCellSave, ReviewPreparationStatus, ReviewRunSummary, ReviewRun, ReviewRunCreate, ReviewRunDetail,
   ReviewGenerationStatus, ReviewDecision, ReviewDecisionSave,
   ReviewEvidence, ReviewEvidenceContent, ReviewEvidencePage, ReviewEvidenceCreate, ReviewEvidenceSave, ReviewEvidenceScan,
+  ReviewExportScope, ReviewExportPreview,
   ReviewDeskSummary, ReviewDeskSession, ReviewDeskCreate, ReviewDeskSave, ReviewDeskSourceCandidate,
   ReviewDeskSourcePreview, ReviewDeskSourceAttach, ReviewDeskSource, ReviewDeskRevisionPage, ReviewDeskSourceSummary,
   StudioTemplate, StudioTemplateContent, StudioTemplateSummary, StudioTemplateCreate, StudioTemplateSave,
@@ -78,6 +79,12 @@ export class AtaApiClient {
     return this.request<{ items: ReviewDecision[]; has_more: boolean }>(`/api/review-desk/matters/${encodeURIComponent(caseId)}/reviews/${encodeURIComponent(id)}/runs/${encodeURIComponent(jobId)}/items/${encodeURIComponent(itemId)}/decisions?offset=${offset}&limit=10`);
   }
 
+  previewReviewExport(caseId: string, id: string, body: ReviewExportScope) {
+    return this.request<ReviewExportPreview>(`/api/review-desk/matters/${encodeURIComponent(caseId)}/reviews/${encodeURIComponent(id)}/export-preview`, { method: "POST", body: JSON.stringify(body) });
+  }
+  reviewWorkingCopy(caseId: string, id: string, body: ReviewExportScope & { token: string; acknowledge_review: true }) {
+    return this.downloadCopy(`/api/review-desk/matters/${encodeURIComponent(caseId)}/reviews/${encodeURIComponent(id)}/export`, body);
+  }
   reviewDeskRuns(caseId: string, id: string, offset = 0) {
     return this.request<{ items: ReviewRunSummary[]; has_more: boolean }>(`/api/review-desk/matters/${encodeURIComponent(caseId)}/reviews/${encodeURIComponent(id)}/runs?offset=${offset}&limit=20`);
   }
@@ -218,10 +225,14 @@ export class AtaApiClient {
   }
 
   async studioWorkingCopy(caseId: string, id: string, body: { version: number; format: "docx" | "markdown"; acknowledge_review: boolean }) {
+    return this.downloadCopy(`/api/studio/matters/${encodeURIComponent(caseId)}/drafts/${encodeURIComponent(id)}/working-copy`, body);
+  }
+
+  private async downloadCopy(path: string, body: unknown) {
     const headers = new Headers({ "Content-Type": "application/json" });
     const token = this.opts.getAccessToken?.();
     if (token) headers.set("Authorization", `Bearer ${token}`);
-    const res = await fetch(`${this.opts.baseUrl}/api/studio/matters/${encodeURIComponent(caseId)}/drafts/${encodeURIComponent(id)}/working-copy`, { method: "POST", headers, body: JSON.stringify(body), cache: "no-store" });
+    const res = await fetch(`${this.opts.baseUrl}${path}`, { method: "POST", headers, body: JSON.stringify(body), cache: "no-store" });
     if (res.status === 401) this.opts.onUnauthorized?.();
     if (!res.ok) {
       const error = await res.json().catch(() => ({ detail: "Working copy could not be downloaded" }));

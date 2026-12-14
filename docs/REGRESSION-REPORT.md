@@ -1,4 +1,18 @@
-# Regression checkpoints — latest 13 December 2026
+# Regression checkpoints — latest 14 December 2026
+
+## Review Desk Phase 5 — final controlled validation
+
+**171 backend tests passed**, including 15 Review Desk cases. The 15 passed again after final workbook label and ordering edits. The production web build passed lint and type checks and generated 20 routes. All 10 Word bridge tests passed independently. The rebuilt API, worker and web app started locally on schema 023. Review generation remained disabled.
+
+Headless Edge at desktop and phone widths exposed a nested dialog Escape issue. After the fix both checks passed, including reading a saved cell and downloading the selected review. Both downloaded workbooks reopened with all 11 selected sheets, literal formula-like text, the expected decision, event and four citations. A clean synthetic English, Hindi and Marathi image matched the OCR output. A blank PDF page was flagged without shifting a later quotation.
+
+Controlled worker responses, access changes, evidence history, stale exports and citation accuracy were checked against disposable PostgreSQL data. A second database restored from a custom-format dump matched all nine review tables. Decryption worked and the populated evidence downgrade guard refused data loss. The [final handoff](REVIEW-DESK-5-HANDOFF.md) lists the coverage and limitations. No live model quality, real-device acceptance or uploaded-file recovery is claimed.
+
+## Review Desk Phase 4 — installation checks
+
+The API, web app and review worker images built and started locally. Python imports succeeded for all 29 Review Desk routes. The web build passed lint and TypeScript checks and generated all 20 routes. PostgreSQL reported schema 023. The API and review worker both reported generation disabled.
+
+Phase 5 will cover behavioral validation, including source and quotation fidelity, date handling, linked-record changes, reviewer confirmation, permissions and recovery. No authenticated evidence writes or live provider requests were made during activation. See the [Phase 4 handoff](REVIEW-DESK-4-HANDOFF.md).
 
 ## Review Desk Phase 3B — implementation/installation checks; behavioral validation deferred
 

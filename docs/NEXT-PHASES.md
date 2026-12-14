@@ -1,20 +1,20 @@
 # Next work — Review Desk
 
-Updated **13 December 2026**, branch **`backend-global`**.
+Updated **14 December 2026** on `backend-global`.
 
 ## Current checkpoint
 
-**Phase 3B is implemented:** separately enabled generated suggestions, bounded selected source context, strict quotation checks, leased provider calls and immutable reviewer decisions. The Evidence runs tab keeps local candidates, suggestions and human decisions distinct from manual answers. Generation remains **disabled locally**. See [REVIEW-DESK-3B-HANDOFF.md](REVIEW-DESK-3B-HANDOFF.md) for activation and validation status.
+**Review Desk is complete through Phase 5.** The [final handoff](REVIEW-DESK-5-HANDOFF.md) covers private Excel exports, isolated validation, installation and remaining limitations.
 
-Phase 2B's manual grid, historical cells and local PDF/image/text preparation remain available. Its installation checks did not establish OCR accuracy. Behavioral validation remains deferred to Phase 5.
+Open **Review Desk → select a matter → Open review → Export**. Select manual answers, confirmed evidence and chronology, or a finished generated run. Preview the selection and confirm private handling before downloading.
 
-Schema **022** applied after `.local/backups/ata-before-review-022-20261213.dump`. Generation mode, leases and reviewer decisions are separate from manual cells. The optional Compose `review-worker` profile runs local preparation and explicitly enabled generation; interrupted provider calls are never automatically resent.
+Migration **023** added the evidence register and its history. The pre-migration database backup is `.local/backups/ata-before-review-023-20261213.dump`. The existing `review-worker` Compose profile handles evidence and answer runs.
 
-## Next: Phase 4
+## Next decision
 
-Implement source-linked evidence/event capture, candidate contradictions/gaps, chronology and explicit human confirmation/correction. Preserve original source and question provenance, private matter access and immutable history. Treat model-extracted statements and dates as review candidates; do not silently publish them into the matter timeline or mark discrepancies as established facts. Split this phase if needed at a usable checkpoint.
+No further Review Desk implementation phase is scheduled. Before wider deployment, check representative firm scans and workbook readability in the team's spreadsheet application. Any live provider exercise requires an explicit decision about data and costs.
 
-**Two major phases remain: 4 and 5.** Phase 5 provides reviewed working-copy exports and final controlled validation. See the [five-phase plan](REVIEW-DESK-PLAN.md). Formal risk-report formatting and precedent comparison remain later roadmap scope.
+Hearing Prep Simulator is the next proposed product. It has not been started. See the [five-phase record](REVIEW-DESK-PLAN.md) and [validation report](REGRESSION-REPORT.md).
 
 ## Earlier product status
 
@@ -26,4 +26,4 @@ Stay on `backend-global`; preserve all pending work and existing commits. Organi
 
 ## Resume prompt
 
-> Continue A.T.A. on backend-global. Read docs/TEAM-HANDOFF.md, docs/REVIEW-DESK-PLAN.md and docs/REVIEW-DESK-3B-HANDOFF.md. Review Desk 3B implements opt-in generated suggestions, exact quotation checks, leased processing and separate immutable reviewer decisions; schema is 022 and generation is disabled locally. Start Phase 4: source-linked evidence/event capture, candidate contradictions/gaps, chronology and explicit human confirmation/correction. Preserve private matter access, manual/generated provenance, stable IDs, immutable history and explicit provider scope. Keep behavioral tests for Phase 5; run appropriate syntax/type/build checks per slice. Do not invoke live providers or publish to shared matter records automatically. Studio Word-host acceptance remains separate.
+> Continue A.T.A. on `backend-global`. Read `docs/TEAM-HANDOFF.md` and `docs/REVIEW-DESK-5-HANDOFF.md`. Review Desk has completed its five planned phases. Preserve private reviews, existing work and provider defaults. Confirm the next product scope before implementation.

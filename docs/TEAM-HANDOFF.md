@@ -1,6 +1,6 @@
 # A.T.A. — latest team handoff and product summary
 
-Updated: **13 December 2026**. Branch: **`backend-global`**.
+Updated **14 December 2026** on `backend-global`.
 
 **Team presentation:** [Five-page overview of Cockpit, Firm Vault, and Drafting Studio](../output/pdf/ATA-three-feature-team-overview.pdf), updated 6 December 2026 through Studio 2B. Covers purpose, users, current capabilities, workflows, and future plans. Rebuild with `docs/generate-three-feature-overview.py`.
 
@@ -8,7 +8,11 @@ This file combines the current engineering handoff with a Markdown product summa
 
 ## Latest engineering handoff
 
-**Latest: Review Desk Phase 4 implements the private evidence register and chronology.** Statements/events/discrepancies/gaps carry exact source excerpts and immutable history. Local checks suggest date mentions, extraction gaps, uncertain event dates and different wording under a shared topic; human confirmation remains explicit. Confirmed events appear in private chronology, with approximate/unknown dates preserved. No shared timeline publication or provider call was added. Schema **023** applied after backup. See [REVIEW-DESK-4-HANDOFF.md](REVIEW-DESK-4-HANDOFF.md) for activation and deferred validation. **One phase remains: 5 — exports and final validation.** Earlier next-phase notes are historical.
+**All five Review Desk phases are implemented.** Open a private review and choose **Export** to download an Excel working copy. Select the manual answer grid, confirmed evidence and chronology, or one finished generated run with its latest decisions. Preview counts and warnings, then confirm private handling. The workbook keeps suggestions, manual answers and reviewer decisions separate.
+
+The local web app, API and worker use schema 023 with generation disabled. The [Phase 5 handoff](REVIEW-DESK-5-HANDOFF.md) documents 171 passing backend tests, 10 Word bridge checks, synthetic browser and OCR checks, recovery results and limits. No further Review Desk phase is scheduled.
+
+### Previous engineering checkpoints
 
 **Phase 3B activation complete:** API, web and worker images built and started successfully; schema 022 is installed. Syntax/import/type/build checks passed. Generation remains disabled in both API and worker, with no generated runs or reviewer records created during implementation. Functional validation remains Phase 5 work.
 
@@ -58,12 +62,13 @@ The prior [Vault 0 checkpoint](VAULT-0-HANDOFF.md) removed hash-based pseudo-emb
 | Drafting Studio 2B | Reviewed dictation insertion, revision restoration, autosave/conflict comparison, private saved working-copy download; behavioral tests deferred |
 | Drafting Studio 3 | Explicit Vault evidence selection, local citation/code review, opt-in suggestions with separate review/apply/save; behavioral tests deferred |
 | Drafting Studio 4 | Word pane, restricted authenticated proxy, explicit document operations and new-draft import; controlled final validation passed; real Word-host acceptance pending |
-| Review Desk 1 | Private matter reviews, question definitions, retained source snapshots, immutable revisions and API/client contracts; UI and behavioral validation pending |
-| Review Desk 2A | Visible private workspace, question editor, document preview/retention/reader, history and archive/restore; behavioral validation deferred |
-| Review Desk 2B | Manual answer grid, exact excerpts, historical cells, local uploads, PDF page ranges and optional English/Hindi/Marathi OCR; behavioral/accuracy validation deferred |
-| Review Desk 3A | Durable scoped local evidence jobs, progress, cancellation, unfinished-pair retries and source excerpts; generated answers remain 3B and behavioral validation remains deferred |
-| Review Desk 3B | Opt-in cited suggestions, leased provider processing, strict quotation checks and separate immutable reviewer decisions; generation disabled locally and behavioral validation deferred |
-| Review Desk 4 | Private source-linked evidence register, local date/gap/wording candidates, confirmed chronology, linked-record warnings and immutable corrections; behavioral validation deferred |
+| Review Desk 1 | Author-private matter reviews, question definitions, retained source snapshots and immutable revisions |
+| Review Desk 2A | Workspace, question editor, document reader, saved history and archive controls |
+| Review Desk 2B | Manual grid, exact excerpts, historical cells, uploads, physical page ranges and English, Hindi and Marathi OCR |
+| Review Desk 3A | Local evidence jobs, progress, cancellation, unfinished-pair retries and source excerpts |
+| Review Desk 3B | Optional cited suggestions, quotation checks and separate human decisions. Generation remains disabled locally. |
+| Review Desk 4 | Private evidence register, local date and wording checks, confirmed chronology, changed-link warnings and corrections |
+| Review Desk 5 | Private Excel working copies, scope preview, download checks and controlled validation |
 
 Deferred-test labels in the earlier Studio rows describe their delivery dates. Phase 4 provides the current controlled validation for those phases; see its handoff for coverage limits.
 
