@@ -33,6 +33,24 @@ class ReviewCreate(StrictBody):
     content: ReviewContent
 
 
+class ExportScope(StrictBody):
+    version: int = Field(ge=1)
+    grid: bool
+    chronology: bool
+    generated_run_id: UUID | None = None
+
+    @model_validator(mode="after")
+    def selected(self):
+        if not (self.grid or self.chronology or self.generated_run_id):
+            raise ValueError("Select at least one section")
+        return self
+
+
+class ExportRequest(ExportScope):
+    token: str = Field(pattern=r"^[0-9a-f]{64}$")
+    acknowledge_review: Literal[True]
+
+
 class ReviewSave(StrictBody):
     request_id: UUID
     version: int = Field(ge=1)

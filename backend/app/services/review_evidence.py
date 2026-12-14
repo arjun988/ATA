@@ -1,5 +1,4 @@
 """Author-private evidence and chronology; nothing is published to the matter timeline."""
-from uuid import UUID
 from fastapi import HTTPException
 from sqlalchemy import select
 
@@ -13,7 +12,10 @@ MAX_ENTRIES = 300
 def confirm_candidate(value, origin):
     candidate = origin.get("candidate")
     content = value["content"]
-    if candidate and content["status"] == "confirmed" and content["detail"] == candidate["content"]["detail"] and not content["notes"]:
+    if not candidate or content["status"] != "confirmed":
+        return
+    original = candidate["content"]
+    if content["detail"] == original["detail"] and content["notes"] in ("", original["notes"]):
         raise HTTPException(422, "Add your own explanation or reviewer note before confirming a local candidate")
 
 
@@ -68,7 +70,7 @@ async def validate_value(db, row, entry_id, body):
     if not body.acknowledge_review:
         raise HTTPException(422, "Review the record, source excerpts, dates and status before saving")
     saved = review.decode((await review.revision(db, row, row.version)).payload)
-    citations, snapshots = [], {}
+    citations, snapshots, fingerprints = [], {}, {}
     related = list(dict.fromkeys([*body.source_ids, *(c.source_id for c in body.citations)]))
     if len(related) > 6:
         raise HTTPException(422, "Link at most six distinct documents per evidence record")
@@ -78,17 +80,14 @@ async def validate_value(db, row, entry_id, body):
             review.missing()
         snapshot = await source_for(db, row, source_id)
         snapshots[source_id] = snapshot
-        source_refs.append({"id": str(source_id), "filename": snapshot["filename"], "fingerprint": review.digest(snapshot)})
+        fingerprints[source_id] = review.digest(snapshot)
+        source_refs.append({"id": str(source_id), "filename": snapshot["filename"], "fingerprint": fingerprints[source_id]})
     for cite in body.citations:
-        if str(cite.source_id) not in saved["source_ids"]:
-            review.missing()
-        if cite.source_id not in snapshots:
-            snapshots[cite.source_id] = await source_for(db, row, cite.source_id)
         snapshot = snapshots[cite.source_id]
-        if snapshot["extracted_text"][cite.start:cite.end] != cite.quote:
+        if not cite.quote.strip() or snapshot["extracted_text"][cite.start:cite.end] != cite.quote:
             raise HTTPException(422, "An excerpt does not match the retained source at its character offsets")
         citations.append({**cite.model_dump(mode="json"), "filename": snapshot["filename"],
-            "source_fingerprint": review.digest(snapshot),
+            "source_fingerprint": fingerprints[cite.source_id],
             "pages": [p["number"] for p in snapshot.get("pages", []) if p["start"] < cite.end and p["end"] > cite.start]})
     links = []
     for link in body.links:
