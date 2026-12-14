@@ -10,6 +10,7 @@ import { ReviewHistory, SavedQuestions } from "./review-history";
 import { AnswerGrid } from "./review-grid";
 import { ReviewRuns } from "./review-runs";
 import { ReviewEvidenceBoard } from "./review-evidence";
+import { ReviewExport } from "./review-export";
 import common from "@/components/vault/vault.module.css";
 import styles from "./review.module.css";
 
@@ -20,7 +21,7 @@ export function ReviewEditor({ initial, canEdit, onClose, onChanged }: {
   initial: ReviewDeskSession; canEdit: boolean; onClose: () => void; onChanged: () => void;
 }) {
   const [saved, setSaved] = useState(initial), [content, setContent] = useState(initial.content);
-  const [tab, setTab] = useState<"questions" | "documents" | "answers" | "runs" | "evidence" | "history">("questions");
+  const [tab, setTab] = useState<"questions" | "documents" | "answers" | "runs" | "evidence" | "history" | "export">("questions");
   const [busy, setBusy] = useState(false), [error, setError] = useState(""), [notice, setNotice] = useState("");
   const [latest, setLatest] = useState<ReviewDeskSession | null>(null);
   const lock = useRef(false), attempt = useRef({ key: "", id: "" });
@@ -60,13 +61,15 @@ export function ReviewEditor({ initial, canEdit, onClose, onChanged }: {
   return <Modal title="Your private review" onClose={close} busy={busy} wide>
     <div className={styles.metrics}><span className={common.badge}>Saved revision {saved.version}</span><span className={common.badge}>{saved.source_count} retained documents</span><span className={common.badge}>{saved.archived ? "Archived" : canEdit ? "Only you" : "Read-only access"}</span></div>
     <p className={common.muted}>Define your questions, assemble documents and record manual answers with source excerpts. No answer generation runs automatically.</p>
-    <nav className={styles.tabs} aria-label="Review sections">{(["questions", "documents", "answers", "runs", "evidence", "history"] as const).map((name) => <button type="button" key={name} aria-pressed={tab === name} disabled={busy} onClick={() => setTab(name)}>{name === "questions" ? "Questions & brief" : name === "documents" ? "Documents" : name === "answers" ? "Answer grid" : name === "runs" ? "Evidence runs" : name === "evidence" ? "Evidence & chronology" : "Saved history"}</button>)}</nav>
+    <nav className={styles.tabs} aria-label="Review sections">{(["questions", "documents", "answers", "runs", "evidence", "history", "export"] as const).map((name) => <button type="button" key={name} aria-pressed={tab === name} disabled={busy} onClick={() => setTab(name)}>{name === "questions" ? "Questions & brief" : name === "documents" ? "Documents" : name === "answers" ? "Answer grid" : name === "runs" ? "Evidence runs" : name === "evidence" ? "Evidence & chronology" : name === "history" ? "Saved history" : "Export"}</button>)}</nav>
     <ErrorNotice error={error} />
     {error && <button className={common.textButton} disabled={busy} onClick={() => void compare()}>Compare with the latest saved review</button>}
     {latest && <div className={common.notice}><h3>Latest saved revision {latest.version}{latest.archived ? " · Archived" : ""}</h3><SavedQuestions content={latest.content} /><p>Your editor text is still available. Keeping it uses this latest revision as the basis for a separate explicit save; current documents are retained.</p><div className={common.actions}>
       <button className={common.button} disabled={busy || !canEdit || latest.archived} onClick={() => { if (window.confirm("Keep your questions and use the latest saved version as the basis for your next save?")) { setSaved(latest); setLatest(null); setError(""); setNotice("Your questions are retained. Review and save explicitly."); } }}>Keep my questions</button>
       <button className={common.button} disabled={busy} onClick={() => { if (!dirty || window.confirm("Discard your unsaved questions and load the latest saved review?")) { setSaved(latest); setContent(latest.content); setLatest(null); setError(""); setNotice("Loaded the latest saved review."); } }}>Load saved review</button>
     </div></div>}
+    {tab === "export" && (dirty ? <p className={common.notice}>Save your question changes or reload the saved review before exporting.</p> :
+      <ReviewExport key={saved.version} saved={saved} busy={busy} setBusy={setBusy} />)}
     {tab === "questions" && <div className={common.form}>
       <label className={common.field}>Review title<input className={common.input} required maxLength={200} value={content.title} disabled={busy} readOnly={!editable} onChange={(e) => change({ ...content, title: e.target.value })} /></label>
       <label className={common.field}>Review brief<textarea className={common.textarea} maxLength={6000} value={content.purpose} disabled={busy} readOnly={!editable} onChange={(e) => change({ ...content, purpose: e.target.value })} placeholder="What matters for this review? Describe the transaction, dispute or issues to examine." /></label>
