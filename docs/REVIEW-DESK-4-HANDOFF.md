@@ -1,6 +1,6 @@
 # Review Desk Phase 4 — evidence register and chronology
 
-Updated **13 December 2026**, branch **`backend-global`**. Implements an author-private evidence register, local review candidates and a confirmed-event chronology. No live provider call, shared timeline publication or behavioral test was performed. Build/activation results are recorded below when complete.
+Updated **14 December 2026** on `backend-global`. Phase 4 adds an author-private evidence register, local review candidates and a chronology of confirmed events. Local checks use retained documents and saved register records. They do not call a provider or publish to the shared matter timeline.
 
 ## Delivered workflow
 
@@ -10,7 +10,7 @@ Open a private review and choose **Evidence & chronology**:
 - **Source references:** attach up to six exact quotations from up to six retained documents. Character offsets are Unicode code-point offsets, zero-based with the end excluded. Physical pages come only from stored extraction ranges. Related documents can also be linked without claiming a quotation proves a gap. Statements/events require a quotation; discrepancies require two distinct quoted locations. A gap can be recorded without a quote but must describe the follow-up.
 - **Confirmed chronology:** displays only confirmed events, dated entries first and undated entries last. Approximate dates are visibly labelled. Source date wording is retained independently of the chosen ISO calendar date. No day/month order is inferred for ambiguous numeric dates, no deadline is calculated, and no event is published to the shared matter timeline.
 - **Local checks:** explicitly select up to five retained documents, then scan date patterns and extraction-gap metadata. Confirmed register entries are also checked for uncertain event dates and differently worded statements sharing the same topic. With no documents selected, only the register is checked. No provider request or automatic save occurs.
-- **Review and capture:** inspect a candidate, correct its wording/date, attach or adjust excerpts, choose its status and acknowledge the save. Confirmation requires an authored explanation or reviewer note if the candidate's generic detail was left unchanged. Its original candidate wording is retained as provenance.
+- **Review and capture** shows the source filename and character range for each excerpt. For comparisons, it also shows the wording and revision of each linked statement. Correct the wording or date, adjust excerpts and choose a status. To confirm a candidate, write an explanation or your own reviewer note. Prefilled notes do not count. The register keeps the original candidate for reference.
 - **Linked records:** comparison/date-gap candidates reference the exact register revisions they were based on. A later edit or dismissal marks the dependent current record for review. The editor can load updated linked wording for explicit review or remove the link. Older revisions retain the original snapshots.
 - **Revision history:** preserves prior content, dates, status, excerpts, related-document fingerprints and linked-record wording. Record revisions are independent of the review's question/manual-answer revisions; the review revision at each save is recorded.
 
@@ -20,7 +20,7 @@ Open a private review and choose **Evidence & chronology**:
 
 Date matching recognizes ASCII ISO `YYYY-MM-DD`, numeric `D/M/YYYY` or `D.M.YYYY`, and English day/month-name/year patterns. Only valid ISO dates are normalized automatically into candidate dates; other wording remains unresolved for the reviewer. A date mention alone does not identify an event. Unsupported date formats/scripts and unselected documents are not scanned. This phase adds no semantic date/event extractor.
 
-Extraction gaps come from retained `needs_review_pages` metadata, not a fresh inspection of page images. Existing OCR limitations remain. Statement comparison groups confirmed statements by normalized topic and suggests the first differently worded pair per topic where the source locations differ. It does not understand semantic opposition, enumerate every pair, or prove contradictions. Unknown/approximate dates on confirmed events produce follow-up candidates. Missing documents/facts can be recorded manually; there is no automatic exhaustive missing-evidence detector.
+Extraction gaps come from the retained list of pages marked for review. Check the original page images to assess OCR errors. For each topic, local checks compare the first confirmed statement with later statements and flag the first difference in wording supported by distinct quoted locations. Reviewers decide whether those statements conflict. The check skips further pairs for that topic. A confirmed event with an unknown or approximate date produces a follow-up candidate. Reviewers can also record missing documents or facts manually.
 
 Bounds: 300 records/review including dismissed records; 6 excerpts, 6 distinct related documents and 4 linked records/entry; 2,000 characters/excerpt; 3,000 detail and note characters each. Local scans inspect at most five sources, the first 20 date matches/source, and return at most 100 candidates with an explicit limit notice. Existing source limits apply. Previously captured candidate keys are suppressed, including dismissed captures; materially changed linked-record versions produce new candidates. Refresh checks after capture or changes. No background auto-scan is added.
 
@@ -49,9 +49,15 @@ Main additions: model/schema/service `review_evidence.py`, service `review_evide
 
 A genuine pre-023 backup was retained before the migration file was added: `.local/backups/ata-before-review-023-20261213.dump` (**194,983 bytes**, readable archive directory, **348 entries**). Schema **022** was confirmed before the successful **022 → 023** migration. Restore/downgrade were not exercised.
 
-Python syntax/API imports passed (**29 Review Desk routes**) and frontend TypeScript passed. The interruption was checked: the register file existed and its unfinished form was completed before building. Production image build/activation results are pending the current build. Behavioral, authenticated write, browser, local-candidate accuracy, chronology/date, conflict/concurrency and recovery checks remain deferred to Phase 5. No provider request or evidence test record was created. Existing pending work/commits were preserved; no commit/push was performed.
+The backend imported all 29 Review Desk routes. The pre-023 archive is still present. On 14 December, PostgreSQL reported schema 023, zero evidence entries and revisions, and no active review jobs. No migration was needed on resume.
 
-## Next: Phase 5 — export and final validation
+The API, web app and worker were rebuilt and activated on 14 December using the existing database and upload volumes. The web build passed lint and TypeScript checks and generated all 20 routes. Startup logs confirmed API startup, web readiness and worker startup. Review Desk generation was disabled in both the API and worker.
+
+Behavioral validation remains scheduled for Phase 5. No provider request or evidence test record was created during this step.
+
+## Historical plan for Phase 5
+
+Completed on 14 December 2026. See the [Phase 5 handoff](REVIEW-DESK-5-HANDOFF.md) for delivery and validation. The following was the scope at the end of Phase 4.
 
 **One major phase remains.** Add private reviewed working-copy exports that distinguish manual cells, generated suggestions, human decisions and evidence records. Capture a coherent export snapshot with explicit scope/provenance; preserve approximate/unknown dates, missing coverage and stale-link warnings. Do not silently select conflicting answers, publish to shared matters, send email or begin another product.
 
