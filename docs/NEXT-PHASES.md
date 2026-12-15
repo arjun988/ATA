@@ -1,24 +1,24 @@
-# Next work — Review Desk
+# Next work — firm acceptance
 
-Updated **14 December 2026** on `backend-global`.
+Updated **15 December 2026** on `backend-global`.
 
 ## Current checkpoint
 
-**Review Desk is complete through Phase 5.** The [final handoff](REVIEW-DESK-5-HANDOFF.md) covers private Excel exports, isolated validation, installation and remaining limitations.
+**All five planned Hearing Prep phases are implemented.** Open [Hearing Prep](http://localhost:3000/hearing-prep) and choose **View debrief** on a completed rehearsal. See the [final handoff](HEARING-PREP-5-HANDOFF.md).
 
-Open **Review Desk → select a matter → Open review → Export**. Select manual answers, confirmed evidence and chronology, or a finished generated run. Preview the selection and confirm private handling before downloading.
+Local rules are available with no model call. Optional model selection is disabled locally. Speech remains optional and may use the browser's remote speech service. Verify authority text separately.
 
-Migration **023** added the evidence register and its history. The pre-migration database backup is `.local/backups/ata-before-review-023-20261213.dump`. The existing `review-worker` Compose profile handles evidence and answer runs.
+Migration **026** added hearing follow-ups. The pre-migration backup is `.local/backups/ata-before-hearing-026-20261215.dump`. Existing Review Desk jobs still use the `review-worker` Compose profile.
 
-## Next decision
+## Recommended next checkpoint
 
-No further Review Desk implementation phase is scheduled. Before wider deployment, check representative firm scans and workbook readability in the team's spreadsheet application. Any live provider exercise requires an explicit decision about data and costs.
+Run a supervised pilot with approved sample matters. Have lawyers check the source links, challenge wording and usefulness of the proposed outline. Compare both roles and capture missed or misleading warnings.
 
-Hearing Prep Simulator is the next proposed product. It has not been started. See the [five-phase record](REVIEW-DESK-PLAN.md) and [validation report](REGRESSION-REPORT.md).
+Check microphone permissions, dictation accuracy, playback and cancellation on the firm's actual browsers and devices. Keep external services disabled unless separately approved.
 
 ## Earlier product status
 
-Cockpit's seven checkpoints and Vault's five slices are implemented within their documented scopes. Court tracking is deliberately manual. Studio's four implementation phases and controlled validation are complete; real Word-host acceptance still requires certificate/sideload setup and host testing. See [DRAFTING-STUDIO-4-HANDOFF.md](DRAFTING-STUDIO-4-HANDOFF.md). Previous test counts do not validate Review Desk.
+Cockpit, Firm Vault, Drafting Studio and Review Desk have reached their planned implementation checkpoints. Court tracking remains manual. Native Word acceptance and representative firm documents still require separate checks. See the [Studio handoff](DRAFTING-STUDIO-4-HANDOFF.md) and [Review Desk handoff](REVIEW-DESK-5-HANDOFF.md).
 
 ## Preserve these boundaries
 
@@ -26,4 +26,4 @@ Stay on `backend-global`; preserve all pending work and existing commits. Organi
 
 ## Resume prompt
 
-> Continue A.T.A. on `backend-global`. Read `docs/TEAM-HANDOFF.md` and `docs/REVIEW-DESK-5-HANDOFF.md`. Review Desk has completed its five planned phases. Preserve private reviews, existing work and provider defaults. Confirm the next product scope before implementation.
+> Continue A.T.A. on `backend-global`. Read `docs/TEAM-HANDOFF.md` and `docs/HEARING-PREP-5-HANDOFF.md`. The five planned product implementations have reached their local checkpoints. Preserve pending work, private access boundaries and disabled external transports. Confirm the pilot scope before working with firm data.
