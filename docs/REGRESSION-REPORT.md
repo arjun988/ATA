@@ -1,4 +1,26 @@
-# Regression checkpoints — latest 14 December 2026
+# Regression checkpoints — latest 15 December 2026
+
+## Hearing Prep Simulator Phase 5 — final controlled validation
+
+On 15 December 2026 all **187 backend tests** passed on disposable PostgreSQL at revision 026, including **16 Hearing Prep tests**. TypeScript, **10 Word bridge tests** and the 21-route production build passed. Local API, web and worker startup succeeded. Optional hearing model selection was off.
+
+Headless Edge passed the synthetic practice and debrief flow at desktop and mobile widths. Controlled checks included interrupted save recovery, keyboard focus, simulated speech and typed fallback. The restored database matched and decrypted all nine synthetic hearing records. Downgrade protection rejected removal of populated follow-ups. See the [final handoff](HEARING-PREP-5-HANDOFF.md) for coverage and limits. Native microphone and live provider acceptance remain open.
+
+## Hearing Prep Simulator Phase 4 — installation checks
+
+The [Phase 4 handoff](HEARING-PREP-4-HANDOFF.md) covers local and optional model-selected follow-ups. Schema 026 was installed after the backup index and checksum were verified. The new table was empty. All 11 API routes imported and the model flag was off. TypeScript and the production build passed with lint checks and 21 routes. No live model call or authenticated rehearsal was run. Phase 5 covers behavioral validation.
+
+## Hearing Prep Simulator Phase 3 — installation checks
+
+The [Phase 3 handoff](HEARING-PREP-3-HANDOFF.md) describes browser speech, scripted interruptions and reviewed dictation. Seven API routes imported. TypeScript and the production build passed, including lint checks and generation of all 21 web routes. Local web, API and worker startup was confirmed. Schema 025 remains current. Microphone use, playback, interruption timing and transcript saves were not exercised. Behavioral validation remains scheduled for Phase 5.
+
+## Hearing Prep Simulator Phase 2 — installation checks
+
+The [Phase 2 handoff](HEARING-PREP-2-HANDOFF.md) covers selected matter passages, library notes, supplied authorities and per-answer references. Migration 025 applied after the schema 024 backup index and checksum were verified. The new table was empty at installation. Seven API routes imported. TypeScript and production build checks passed with 21 routes generated. Startup logs confirmed local API, web and review worker readiness. Behavioral validation remains scheduled for Phase 5.
+
+## Hearing Prep Simulator Phase 1 — installation checks
+
+The [Phase 1 handoff](HEARING-PREP-1-HANDOFF.md) covers private scripted practice. Migration 024 applied after a pre-migration backup with a readable archive index and matching copy checksum. The two new tables were empty at installation. Four routes imported, TypeScript passed and the production web build generated 21 routes. Startup logs confirmed the API, web app and existing review worker were ready. Behavioral verification is deferred to Hearing Prep Phase 5. No rehearsal data was created during installation.
 
 ## Review Desk Phase 5 — final controlled validation
 

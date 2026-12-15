@@ -561,6 +561,80 @@ export type StudioSuggestion = {
 };
 
 // Review Desk foundation: manual questions and explicit retained matter sources.
+export type HearingBrief = {
+  title: string; mode: "bench" | "opposing"; representing: string; issue: string; relief: string; outline: string;
+};
+export type HearingSummary = Pick<HearingBrief, "title" | "mode"> & {
+  id: string; case_id: string; version: number; created_at: string; updated_at: string;
+  total: number; completed: number; finished: boolean;
+};
+export type HearingSourceOrigin = "upload" | "library";
+export type HearingCandidate = { id: string; title: string; version?: number; provision_ref?: string | null };
+export type HearingSourceInfo = {
+  origin: HearingSourceOrigin; source_id: string; title: string; fingerprint: string; version?: number;
+  provision_ref?: string | null; source_url?: string; publisher?: string; jurisdiction?: string;
+  version_info?: string | null; document_id?: string;
+};
+export type HearingPreview = {
+  info: HearingSourceInfo; text: string; token: string; needs_review_pages: number[];
+  pages: Array<{ number: number; start: number; end: number }>;
+};
+export type HearingManual = { origin: "manual"; title: string; citation: string };
+export type HearingPassage = {
+  kind: "record" | "authority"; stance: "supporting" | "adverse" | "context"; quote: string; note: string;
+};
+export type HearingReferenceCreate = HearingPassage & {
+  request_id: string; version: number; acknowledge_retention: true;
+  source: HearingManual | { origin: HearingSourceOrigin; source_id: string; token: string; start: number; end: number };
+};
+export type HearingReference = HearingPassage & {
+  id: string; number: number; created_at: string; added_at_version: number;
+  source: HearingManual | (HearingSourceInfo & { start: number; end: number; pages: number[]; needs_review_pages: number[] });
+};
+export type HearingFollowupScope = {
+  version: number; mode: "local" | "model"; reference_ids: string[]; turn_ids: string[];
+};
+export type HearingFollowupPreview = {
+  token: string; available: boolean; model: string;
+  context: { role: HearingBrief["mode"]; question: string; items: Array<{
+    label: string; kind: "record" | "authority" | "answer"; stance: HearingPassage["stance"];
+    origin: HearingSourceOrigin | "manual" | "previous_answer"; text: string;
+  }> };
+};
+export type HearingFollowupCreate = HearingFollowupScope & {
+  request_id: string; token: string; model: string; acknowledge_scope: boolean; acknowledge_provider: boolean;
+};
+export type HearingFollowup = {
+  id: string; state: "pending" | "ready" | "failed"; mode: "local" | "model"; model: string; labels: string[];
+  error: string | null; challenge: null | {
+    angle: string; question: string; anchors: Array<{ label: string; quote: string; start: number; end: number }>;
+  };
+};
+export type HearingReply = {
+  request_id: string; version: number; action: "answer" | "skip"; answer: string; reference_ids?: string[];
+  origin?: "typed" | "voice_assisted"; reviewed_dictation?: boolean; interruption?: string | null;
+  followup_id?: string | null;
+};
+export type HearingDebrief = {
+  version: number; cited: number;
+  findings: Array<{
+    kind: "skipped" | "brief" | "record" | "authority" | "stance" | "date" | "adverse" | "quality";
+    number: number; reason: string; next_step: string; reference_ids: string[];
+    answer_excerpt?: string; source_excerpt?: string;
+  }>;
+  outline: Array<{ number: number; title: string; cue: string; excerpt: string; reference_ids: string[] }>;
+};
+export type HearingSession = HearingSummary & HearingBrief & {
+  engine: "scripted_v1"; next_question: string | null; next_interruption: string | null;
+  followup: HearingFollowup | null;
+  references: HearingReference[];
+  turns: Array<Pick<HearingReply, "action" | "answer"> & {
+    id: string; number: number; question: string; created_at: string; origin: "typed" | "voice_assisted";
+    interruption: string | null; reference_ids: string[];
+    followup: HearingFollowup | null;
+  }>;
+};
+
 export type ReviewDeskQuestion = {
   id: string; label: string; prompt: string; answer_type: "text" | "yes_no" | "date" | "amount";
 };

@@ -1,4 +1,7 @@
 import type {
+  HearingBrief, HearingSummary, HearingSession, HearingReply, HearingDebrief,
+  HearingFollowup, HearingFollowupScope, HearingFollowupPreview, HearingFollowupCreate,
+  HearingSourceOrigin, HearingCandidate, HearingPreview, HearingReferenceCreate, HearingReference,
   ReviewGrid, ReviewCellSave, ReviewPreparationStatus, ReviewRunSummary, ReviewRun, ReviewRunCreate, ReviewRunDetail,
   ReviewGenerationStatus, ReviewDecision, ReviewDecisionSave,
   ReviewEvidence, ReviewEvidenceContent, ReviewEvidencePage, ReviewEvidenceCreate, ReviewEvidenceSave, ReviewEvidenceScan,
@@ -45,6 +48,62 @@ export type ApiClientOptions = {
 
 export class AtaApiClient {
   constructor(private opts: ApiClientOptions) {}
+
+  private hearingPath(caseId: string) {
+    return `/api/hearing-prep/matters/${encodeURIComponent(caseId)}/sessions`;
+  }
+
+  private hearingFollowupPath(caseId: string, id: string) {
+    return `${this.hearingPath(caseId)}/${encodeURIComponent(id)}/followups`;
+  }
+  previewHearingFollowup(caseId: string, id: string, body: HearingFollowupScope) {
+    return this.request<HearingFollowupPreview>(this.hearingFollowupPath(caseId, id) + "/preview",
+      { method: "POST", body: JSON.stringify(body), cache: "no-store" });
+  }
+  createHearingFollowup(caseId: string, id: string, body: HearingFollowupCreate) {
+    return this.request<HearingFollowup>(this.hearingFollowupPath(caseId, id),
+      { method: "POST", body: JSON.stringify(body), cache: "no-store" });
+  }
+  currentHearingFollowup(caseId: string, id: string) {
+    return this.request<{ version: number; followup: HearingFollowup | null }>(
+      this.hearingFollowupPath(caseId, id) + "/current", { cache: "no-store" });
+  }
+  dismissHearingFollowup(caseId: string, id: string, jobId: string) {
+    return this.request<{ dismissed: boolean }>(
+      `${this.hearingFollowupPath(caseId, id)}/${encodeURIComponent(jobId)}/dismiss`, { method: "POST", cache: "no-store" });
+  }
+
+  searchHearingSources(caseId: string, id: string, origin: HearingSourceOrigin, query: string, offset: number) {
+    return this.request<{ items: HearingCandidate[]; has_more: boolean }>(
+      `${this.hearingPath(caseId)}/${encodeURIComponent(id)}/sources/search`,
+      { method: "POST", body: JSON.stringify({ origin, query, offset }), cache: "no-store" });
+  }
+  previewHearingSource(caseId: string, id: string, origin: HearingSourceOrigin, sourceId: string) {
+    return this.request<HearingPreview>(`${this.hearingPath(caseId)}/${encodeURIComponent(id)}/sources/preview`,
+      { method: "POST", body: JSON.stringify({ origin, source_id: sourceId }), cache: "no-store" });
+  }
+  addHearingReference(caseId: string, id: string, body: HearingReferenceCreate) {
+    return this.request<HearingReference>(`${this.hearingPath(caseId)}/${encodeURIComponent(id)}/references`,
+      { method: "POST", body: JSON.stringify(body), cache: "no-store" });
+  }
+
+  hearingSessions(caseId: string, offset = 0) {
+    return this.request<{ items: HearingSummary[]; has_more: boolean }>(`${this.hearingPath(caseId)}?offset=${offset}&limit=12`);
+  }
+  startHearing(caseId: string, body: HearingBrief & { id: string }) {
+    return this.request<HearingSession>(this.hearingPath(caseId), { method: "POST", body: JSON.stringify(body) });
+  }
+  hearingSession(caseId: string, id: string) {
+    return this.request<HearingSession>(`${this.hearingPath(caseId)}/${encodeURIComponent(id)}`);
+  }
+  hearingDebrief(caseId: string, id: string) {
+    return this.request<HearingDebrief>(`${this.hearingPath(caseId)}/${encodeURIComponent(id)}/debrief`, { cache: "no-store" });
+  }
+  replyToHearing(caseId: string, id: string, body: HearingReply) {
+    return this.request<HearingSession>(`${this.hearingPath(caseId)}/${encodeURIComponent(id)}/turns`, {
+      method: "POST", body: JSON.stringify(body),
+    });
+  }
 
   reviewEvidence(caseId: string, id: string, options: { kind?: ReviewEvidenceContent["kind"]; state?: ReviewEvidenceContent["status"]; chronology?: boolean; offset?: number } = {}) {
     const query = new URLSearchParams({ offset: String(options.offset || 0), limit: "20" });

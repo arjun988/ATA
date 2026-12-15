@@ -1,6 +1,6 @@
 # A.T.A. — latest team handoff and product summary
 
-Updated **14 December 2026** on `backend-global`.
+Updated **15 December 2026** on `backend-global`.
 
 **Team presentation:** [Five-page overview of Cockpit, Firm Vault, and Drafting Studio](../output/pdf/ATA-three-feature-team-overview.pdf), updated 6 December 2026 through Studio 2B. Covers purpose, users, current capabilities, workflows, and future plans. Rebuild with `docs/generate-three-feature-overview.py`.
 
@@ -8,9 +8,13 @@ This file combines the current engineering handoff with a Markdown product summa
 
 ## Latest engineering handoff
 
+**Hearing Prep Simulator is complete through Phase 5 of 5.** Open [Hearing Prep](http://localhost:3000/hearing-prep), choose a matter and rehearse as counsel before the bench or against opposing counsel. Finish five turns or select **View debrief**. Review skipped questions, citation gaps and flagged dates alongside the saved text. **Argument outline** organizes the next rehearsal. See the [final handoff](HEARING-PREP-5-HANDOFF.md) for checks and limits. Optional model selection remains off.
+
+### Previous product · Review Desk
+
 **All five Review Desk phases are implemented.** Open a private review and choose **Export** to download an Excel working copy. Select the manual answer grid, confirmed evidence and chronology, or one finished generated run with its latest decisions. Preview counts and warnings, then confirm private handling. The workbook keeps suggestions, manual answers and reviewer decisions separate.
 
-The local web app, API and worker use schema 023 with generation disabled. The [Phase 5 handoff](REVIEW-DESK-5-HANDOFF.md) documents 171 passing backend tests, 10 Word bridge checks, synthetic browser and OCR checks, recovery results and limits. No further Review Desk phase is scheduled.
+The [Review Desk Phase 5 handoff](REVIEW-DESK-5-HANDOFF.md) documents 171 passing backend tests, 10 Word bridge checks, synthetic browser and OCR checks, recovery results and limits at schema 023. These checks predate Hearing Prep.
 
 ### Previous engineering checkpoints
 
@@ -69,6 +73,11 @@ The prior [Vault 0 checkpoint](VAULT-0-HANDOFF.md) removed hash-based pseudo-emb
 | Review Desk 3B | Optional cited suggestions, quotation checks and separate human decisions. Generation remains disabled locally. |
 | Review Desk 4 | Private evidence register, local date and wording checks, confirmed chronology, changed-link warnings and corrections |
 | Review Desk 5 | Private Excel working copies, scope preview, download checks and controlled validation |
+| Hearing Prep 1 | Private scripted bench and opposing-counsel practice with five typed turns, pause, resume and transcript review |
+| Hearing Prep 2 | Selected record and authority passages, supporting or adverse classification, private notes and citations per answer |
+| Hearing Prep 3 | Optional browser speech, scripted interruptions, editable dictation and reviewed voice-assisted responses |
+| Hearing Prep 4 | Follow-ups based on selected passages and earlier answers, exact quotation checks, optional model selection and transcript links |
+| Hearing Prep 5 | Private debrief, linked transcript and source review, role-specific argument outline and controlled validation |
 
 Deferred-test labels in the earlier Studio rows describe their delivery dates. Phase 4 provides the current controlled validation for those phases; see its handoff for coverage limits.
 
@@ -77,9 +86,9 @@ The user explicitly selected manual court tracking because no authorized court-d
 ### Workspace and installation
 
 - Workspace: `C:\Users\Aashwin\Desktop\ATA`.
-- Stay on `backend-global`. Current pending work includes Vault 0/1A/1B/2A/2B backend/client/UI changes, regression tests, and documentation. Preserve pending work and inspect Git status at each resume. No commit or push was performed during this checkpoint.
-- Latest applied database migration: **`023_review_evidence.py`**. This adds the evidence register and its revision history without rewriting manual cells or source snapshots.
-- Latest pre-migration backup: `.local/backups/ata-before-review-023-20261213.dump` (pre-023; archive directory readable; restore not exercised). Earlier checkpoints remain retained. Backups are ignored local files, not a team backup distribution mechanism.
+- Stay on `backend-global`. Preserve pending Hearing Prep changes and inspect Git status at each resume. No commit or push was performed during this checkpoint.
+- The latest applied migration is `026_hearing_followups.py`. It preserves existing turn payloads.
+- The latest pre-migration backup is `.local/backups/ata-before-hearing-026-20261215.dump`. The archive index was readable and the copy checksum matched. The backup remains local and has not been restored.
 - The Vault 2B production web build passed, including bundled type/lint checks, and was activated locally at `/vault`. Final validation passed 137 backend tests and selected synthetic browser publication/answer/source-reader workflows. A disposable database restore matched all five Vault tables and migration 017; the main database, original files, and key-recovery process were not restored. See the 2B handoff for bounded coverage.
 - Local app: `http://localhost:3000`; API: `http://localhost:8000`; Mailpit: `http://localhost:8025`.
 - Compose project: `ata`, using root `docker-compose.yml`. PostgreSQL host port is `55490`; Redis host port is `56379`. Internal service ports remain unchanged. Preserve existing volumes and unrelated containers; never use `down -v`.
@@ -182,7 +191,7 @@ These are future work, not currently enabled or scheduled.
 
 **Drafting Studio's four implementation phases are delivered:** foundation, template/private draft workspace, dictation/recovery/export, selected Vault evidence and opt-in reviewed suggestions, plus the Word pane. Controlled final validation passed; actual Word-host acceptance remains the Phase 4 gate before a Word pilot. AI suggestions remain disabled locally. Future clause-library, redlining and dedicated translation work is outside this delivery.
 
-**Firm Vault** now has collections, reviewed publication, a library UI, permission-filtered search, source-backed answers, and final controlled validation. Semantic indexing and AI synthesis remain explicit opt-ins and disabled locally. Published copies survive source deletion until withdrawn; search is bounded and can be incomplete. Citation checks verify quotations, not the correctness of every interpretation. The wider roadmap proposes **Drafting Studio**, **Review Desk**, and a **Hearing Prep Simulator**. Outlook/Gmail delivery, billing exports, consent-based meeting capture, and enterprise readiness remain separate work.
+**Firm Vault** supports reviewed publication, permission-filtered search and source-backed answers. **Drafting Studio** supports drafting and review. **Review Desk** organizes document questions, evidence and exports. **Hearing Prep** uses selected materials for private practice and a source-linked debrief. These five products have reached their planned local implementation checkpoints. Native device acceptance, integration work and rollout readiness remain separate.
 
 ### Delivery status
 
