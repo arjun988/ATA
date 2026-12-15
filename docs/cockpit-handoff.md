@@ -4,7 +4,7 @@ For the team-readable current checkpoint and product overview in one Markdown fi
 
 ## Resume here — current handoff
 
-**Review Desk Phase 5 is the current checkpoint on 14 December 2026.** The [final handoff](REVIEW-DESK-5-HANDOFF.md) covers Excel working copies, 171 passing backend tests, browser and OCR checks, and a synthetic database restore. Schema 023 remains installed. Generation remains disabled. Earlier next-phase notes below are historical.
+**Hearing Prep Simulator Phase 5 is the current checkpoint on 15 December 2026.** See the [final handoff](HEARING-PREP-5-HANDOFF.md) for the debrief, outline, validation and limits. The [Review Desk handoff](REVIEW-DESK-5-HANDOFF.md) covers the previous product. Earlier next-phase notes below are historical.
 
 **Latest Review Desk checkpoint (13 December):** [3B](REVIEW-DESK-3B-HANDOFF.md) adds opt-in generated suggestions, bounded provider context, exact quotation validation, leases/cancellation fencing and immutable human decisions. Manual answers stay separate; generation remains disabled locally. Schema **022** applied after backup. Behavioral tests remain deferred. **Next: Phase 4 (evidence/chronology); Phase 5 then covers exports/final validation.** Earlier “next” notes below are historical.
 
