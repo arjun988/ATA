@@ -12,6 +12,7 @@ from app.core.redis import close_redis
 from app.api import vault
 from app.api import drafting_studio
 from app.api import review_desk
+from app.api import hearing_prep
 
 settings = get_settings()
 configure_logging(settings.environment)
@@ -48,6 +49,7 @@ app.include_router(organizations.router, prefix="/api")
 app.include_router(vault.router, prefix="/api")
 app.include_router(drafting_studio.router, prefix="/api")
 app.include_router(review_desk.router, prefix="/api")
+app.include_router(hearing_prep.router, prefix="/api")
 app.include_router(conversations.router, prefix="/api")
 app.include_router(legal.router, prefix="/api")
 app.include_router(learning.router, prefix="/api")
