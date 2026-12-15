@@ -1,4 +1,5 @@
 from app.models.user import User, UserRole
+from app.models.hearing_prep import HearingFollowup, HearingReference, HearingSession, HearingTurn
 from app.models.review_evidence import ReviewEvidence, ReviewEvidenceRevision
 from app.models.review_jobs import ReviewJob, ReviewJobItem, ReviewDecision
 from app.models.review_desk import ReviewSession, ReviewRevision, ReviewSource, ReviewCellRevision
@@ -29,6 +30,7 @@ from app.models.matter import (
 )
 
 __all__ = [
+    "HearingFollowup", "HearingReference", "HearingSession", "HearingTurn",
     "ReviewEvidence", "ReviewEvidenceRevision",
     "ReviewJob", "ReviewJobItem", "ReviewDecision",
     "ReviewSession", "ReviewRevision", "ReviewSource", "ReviewCellRevision",
